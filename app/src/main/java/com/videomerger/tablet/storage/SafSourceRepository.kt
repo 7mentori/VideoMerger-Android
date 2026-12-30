@@ -2,11 +2,13 @@ package com.videomerger.tablet.storage
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
 
 class SafSourceRepository(private val context: Context) {
-    data class ChildFile(val uri: Uri, val name: String, val sizeBytes: Long)
+    data class ChildFile(val uri: Uri, val name: String, val sizeBytes: Long, val modified: Long)
 
     fun canReadTree(uri: Uri): Boolean = try {
         val tree = DocumentFile.fromTreeUri(context, uri)
@@ -15,19 +17,33 @@ class SafSourceRepository(private val context: Context) {
         false
     }
 
-    fun listFirstLevel(uri: Uri): List<ChildFile> {
-        val tree = DocumentFile.fromTreeUri(context, uri)
-            ?: throw IllegalStateException("來源資料夾 URI 無效")
-        if (!tree.isDirectory || !tree.canRead()) {
-            throw SecurityException("來源資料夾無法讀取，請重新連接記憶卡或重新授權")
-        }
-        return tree.listFiles().asSequence()
-            .filter { it.isFile }
-            .mapNotNull { file ->
-                val name = file.name ?: return@mapNotNull null
-                ChildFile(file.uri, name, querySize(file.uri))
+    fun listFirstLevelMp4(uri: Uri): List<ChildFile> {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            uri, DocumentsContract.getTreeDocumentId(uri)
+        )
+        val columns = arrayOf(
+            Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED
+        )
+        val cursor = context.contentResolver.query(children, columns, null, null, null)
+            ?: throw IllegalStateException("無法取得來源資料夾清單")
+        return cursor.use {
+            val id = it.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)
+            val name = it.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME)
+            val mime = it.getColumnIndexOrThrow(Document.COLUMN_MIME_TYPE)
+            val size = it.getColumnIndex(Document.COLUMN_SIZE)
+            val modified = it.getColumnIndex(Document.COLUMN_LAST_MODIFIED)
+            fun number(index: Int) = if (index < 0 || it.isNull(index)) 0L else it.getLong(index)
+            val files = mutableListOf<ChildFile>()
+            while (it.moveToNext()) {
+                val label = it.getString(name) ?: continue
+                if (!label.endsWith(".mp4", ignoreCase = true) ||
+                    it.getString(mime) == Document.MIME_TYPE_DIR) continue
+                val file = DocumentsContract.buildDocumentUriUsingTree(uri, it.getString(id))
+                files += ChildFile(file, label, number(size), number(modified))
             }
-            .toList()
+            files
+        }
     }
 
     fun querySize(uri: Uri): Long {

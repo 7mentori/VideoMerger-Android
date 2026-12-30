@@ -16,6 +16,8 @@ import com.videomerger.tablet.model.MergeMode
 import com.videomerger.tablet.model.MergeRequest
 import com.videomerger.tablet.model.PendingOutput
 import com.videomerger.tablet.model.VideoClip
+import com.videomerger.tablet.model.Turn
+import com.videomerger.tablet.model.FrameSize
 import com.videomerger.tablet.repository.DailyAnalyzer
 import com.videomerger.tablet.service.MergeForegroundService
 import com.videomerger.tablet.service.MergeRuntime
@@ -286,7 +288,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             val issue = when {
                                 !inspection.isReadable -> inspection.error ?: "檔案無法讀取"
                                 !inspection.hasAudio -> "無音訊軌道"
-                                inspection.width != 3840 || inspection.height != 2160 -> "解析度不是 3840 × 2160"
+                                !FrameSize(inspection.width, inspection.height).is4K ->
+                                    "需要 3840 × 2160 或 2160 × 3840 的 4K 影片"
                                 else -> null
                             }
                             VideoInspector.toClip(uri, name, size, parsed, inspection).copy(issue = issue)
@@ -302,6 +305,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _customIssues.value = _customClips.value.filter { it.issue != null }
                 .map { "${it.displayName}：${it.issue}" }
             _isBusy.value = false
+        }
+    }
+
+    fun setCustomTurn(uri: Uri, turn: Turn) {
+        _customClips.value = _customClips.value.map { clip ->
+            if (clip.uri == uri && clip.customEligible && clip.displaySize.portrait) {
+                clip.copy(turn = turn)
+            } else clip
         }
     }
 
@@ -324,6 +335,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearCustomList() {
         _customClips.value = emptyList()
         _customIssues.value = emptyList()
+    }
+
+    fun setTurn(uri: Uri, turn: Turn) {
+        val analysis = _analysis.value ?: return
+        _analysis.value = analysis.copy(groups = analysis.groups.map { group ->
+            group.copy(clips = group.clips.map {
+                if (it.uri == uri && it.displaySize.portrait) it.copy(turn = turn) else it
+            })
+        })
     }
 
     fun startDailyMerge(allowUnknownSpace: Boolean = false): StartResult {
@@ -349,8 +369,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startCustomMerge(customFileName: String, allowUnknownSpace: Boolean = false): StartResult {
         if (MergeRuntime.state.value.isRunning) return StartResult.Error("目前已有合併工作正在執行")
-        val valid = _customClips.value.filter {
-            it.issue == null && it.isReadable && it.hasVideo && it.hasAudio && it.width == 3840 && it.height == 2160
+        val valid = _customClips.value.filter { it.customEligible }
+        if (valid.map { it.outputSize }.distinct().size > 1) {
+            return StartResult.Error("請先為直式影片選擇旋轉方向，讓所有影片方向一致。")
         }
         if (valid.size < 2) return StartResult.Error("有效影片不足兩部，請檢查自訂合併清單")
         val cleaned = customFileName.trim().ifBlank {
@@ -364,7 +385,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun startRequest(request: MergeRequest, allowUnknownSpace: Boolean): StartResult {
         if (MergeRuntime.state.value.isRunning) return StartResult.Error("目前已有合併工作正在執行")
-        val estimated = request.jobs.sumOf { job -> job.clips.sumOf { it.sizeBytes.coerceAtLeast(0L) } }
+        // Rotated jobs export to a temporary MP4 before copying into MediaStore.
+        var largestTemp = 0L
+        val estimated = request.jobs.sumOf { job ->
+            val bytes = job.clips.sumOf { it.sizeBytes.coerceAtLeast(0L) }
+            if (job.clips.any { it.turn != Turn.NONE }) largestTemp = maxOf(largestTemp, bytes)
+            bytes
+        } + largestTemp
         val free = StorageSpace.availableBytes()
         if (free != null && free < estimated) return StartResult.Error("儲存空間不足，無法開始合併。")
         if (free == null && !allowUnknownSpace) return StartResult.NeedsUnknownSpaceConfirmation
@@ -394,30 +421,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _vibrationEnabled.value = enabled
     }
 
-    fun testSound() {
-        runCatching {
-            val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 70)
-            tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 400)
-            android.os.Handler(app.mainLooper).postDelayed({ tone.release() }, 550L)
-        }
+    private val _vibrationCount = MutableStateFlow(preferences.vibrationCount)
+    val vibrationCount = _vibrationCount.asStateFlow()
+
+    fun updateVibrationCount(count: Int) {
+        preferences.vibrationCount = count
+        _vibrationCount.value = preferences.vibrationCount
     }
 
-    fun testVibration() {
-        runCatching {
-            val vibrator = if (android.os.Build.VERSION.SDK_INT >= 31) {
-                app.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                app.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
-            }
-            if (android.os.Build.VERSION.SDK_INT >= 26) vibrator.vibrate(
-                android.os.VibrationEffect.createOneShot(250L, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
-            ) else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(250L)
-            }
-        }
+    private val _soundCount = MutableStateFlow(preferences.soundCount)
+    val soundCount = _soundCount.asStateFlow()
+
+    fun updateSoundCount(count: Int) {
+        preferences.soundCount = count
+        _soundCount.value = preferences.soundCount
     }
+
+    fun testSound() = CompletionFeedback.sound(app, soundCount.value)
+
+    fun testVibration() = CompletionFeedback.vibrate(app, vibrationCount.value)
 
     fun outputFolderAccessible(): Boolean = outputRepository.outputFolderAccessible()
 

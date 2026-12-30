@@ -2,6 +2,8 @@
 package com.videomerger.tablet.service
 
 import android.content.Context
+import com.videomerger.tablet.media.RotatingMerger
+import com.videomerger.tablet.model.Turn
 import android.os.SystemClock
 import com.videomerger.tablet.media.NativeMp4Merger
 import com.videomerger.tablet.media.VideoInspector
@@ -176,7 +178,7 @@ class MergeCoordinator(private val context: Context) {
                                 clip.sizeBytes,
                                 clip.parsedName,
                                 inspection
-                            )
+                            ).copy(turn = clip.turn)
                         }
                     }
                 }
@@ -214,9 +216,15 @@ class MergeCoordinator(private val context: Context) {
                     break
                 }
 
-                // 格式不一致或 FPS 無法確認：整批拒絕。
+                val rotating = validClips.any { it.turn != Turn.NONE }
+                val incompatible = if (rotating) {
+                    validClips.any { it.turn != Turn.NONE && !it.displaySize.portrait } ||
+                        validClips.map { it.outputSize }.distinct().size > 1 ||
+                        validClips.map { VideoInspector.normalizeFrameRate(it.frameRate) }.distinct().size > 1 ||
+                        signatures.map { it.substringAfter("};AUDIO{") }.distinct().size > 1
+                } else signatures.size > 1
                 if (
-                    signatures.size > 1 ||
+                    incompatible ||
                     unknownFrameRate
                 ) {
                     results += MergeItemResult(
@@ -224,7 +232,9 @@ class MergeCoordinator(private val context: Context) {
                         null,
                         ResultStatus.FAILED,
                         0L,
-                        MIXED_FORMAT_MESSAGE
+                        if (validClips.any { it.displaySize.portrait && it.turn == Turn.NONE })
+                            "請展開日期確認直式影片的旋轉方向，並確認解析度、FPS 和音訊格式一致。"
+                        else MIXED_FORMAT_MESSAGE
                     )
 
                     MergeRuntime.update {
@@ -282,7 +292,16 @@ class MergeCoordinator(private val context: Context) {
 
                     var lastUiUpdate = 0L
 
-                    val stats = engine.merge(
+                    val skippedBeforeWrite = if (rotating) {
+                        RotatingMerger(context).merge(validClips, fileDescriptor) { status ->
+                            MergeRuntime.update {
+                                it.copy(status = status, currentFile = job.label,
+                                    elapsedMs = SystemClock.elapsedRealtime() - startedElapsed,
+                                    currentJobElapsedMs = SystemClock.elapsedRealtime() - jobStartElapsed)
+                            }
+                        }
+                        emptyList<Pair<String, String>>()
+                    } else engine.merge(
                         clips = validClips,
                         outputDescriptor = fileDescriptor.fileDescriptor,
                         shouldStop = {
@@ -338,7 +357,7 @@ class MergeCoordinator(private val context: Context) {
                                 }
                             }
                         }
-                    )
+                    ).skippedBeforeWrite
 
                     if (MergeRuntime.shouldStop()) {
                         throw NativeMp4Merger.MergeStoppedException()
@@ -369,7 +388,7 @@ class MergeCoordinator(private val context: Context) {
 
                     val skippedMessages =
                         preflightIssues +
-                        stats.skippedBeforeWrite.map {
+                        skippedBeforeWrite.map {
                             "${it.first}：${it.second}"
                         }
 

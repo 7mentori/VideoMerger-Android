@@ -36,6 +36,14 @@ class AppPreferences(context: Context) {
         get() = preferences.getBoolean(KEY_SOUND, false)
         set(value) = preferences.edit().putBoolean(KEY_SOUND, value).apply()
 
+    var soundCount: Int
+        get() = preferences.getInt("sound_count", 2).coerceIn(feedbackCounts)
+        set(value) = preferences.edit().putInt("sound_count", value.coerceIn(feedbackCounts)).apply()
+
+    var vibrationCount: Int
+        get() = preferences.getInt("vibration_count", 3).coerceIn(feedbackCounts)
+        set(value) = preferences.edit().putInt("vibration_count", value.coerceIn(feedbackCounts)).apply()
+
     var vibrationEnabled: Boolean
         get() = preferences.getBoolean(KEY_VIBRATION, false)
         set(value) = preferences.edit().putBoolean(KEY_VIBRATION, value).apply()

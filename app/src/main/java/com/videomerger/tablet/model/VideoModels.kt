@@ -18,8 +18,14 @@ data class VideoClip(
     val isReadable: Boolean = false,
     val issue: String? = null,
     val frameRate: Int? = null,
-    val formatSignature: String? = null
-)
+    val formatSignature: String? = null,
+    val sourceRotation: Int = 0,
+    val turn: Turn = Turn.NONE
+) {
+    val customEligible get() = issue == null && isReadable && hasVideo && hasAudio && displaySize.is4K
+    val displaySize get() = FrameSize(width, height).rotate(sourceRotation)
+    val outputSize get() = displaySize.rotate(turn.clockwise)
+}
 
 data class ScanIssue(
     val name: String,

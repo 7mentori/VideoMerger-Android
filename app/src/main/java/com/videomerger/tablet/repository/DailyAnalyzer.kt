@@ -29,7 +29,7 @@ class DailyAnalyzer(private val context: Context) {
         }
 
         val children = try {
-            sourceRepository.listFirstLevel(treeUri)
+            sourceRepository.listFirstLevelMp4(treeUri)
         } catch (error: Exception) {
             throw SecurityException(
                 "無法讀取來源資料夾：${error.message ?: "存取失敗"}",
@@ -47,13 +47,10 @@ class DailyAnalyzer(private val context: Context) {
         val groupedSkipped = linkedMapOf<LocalDate, MutableList<ScanIssue>>()
         val abnormal = mutableListOf<ScanIssue>()
 
+        val cache = context.getSharedPreferences("daily_scan_v1", Context.MODE_PRIVATE)
+        val snapshot = cache.edit().clear()
         for (child in children) {
             try {
-                // 只分析 MP4；LRV 及其他副檔名完全忽略。
-                if (!child.name.endsWith(".mp4", ignoreCase = true)) {
-                    continue
-                }
-
                 val parsed = VideoNameParser.parse(child.name)
 
                 if (parsed == null) {
@@ -65,7 +62,9 @@ class DailyAnalyzer(private val context: Context) {
                     continue
                 }
 
-                val inspection = VideoInspector.inspect(context, child.uri)
+                val key = ScanMetadata.key(child.uri.toString(), child.name, child.sizeBytes, child.modified)
+                val cached = key?.let { ScanMetadata.decode(cache.getString(it, null)) }
+                val inspection = cached ?: VideoInspector.inspect(context, child.uri, includeSignature = false)
 
                 val issue = when {
                     !inspection.isReadable ->
@@ -95,6 +94,9 @@ class DailyAnalyzer(private val context: Context) {
                     continue
                 }
 
+                if (key != null && inspection.width > 0 && inspection.height > 0) {
+                    snapshot.putString(key, ScanMetadata.encode(inspection))
+                }
                 groupedValid.getOrPut(parsed.date) {
                     mutableListOf()
                 } += VideoInspector.toClip(
@@ -105,11 +107,13 @@ class DailyAnalyzer(private val context: Context) {
                     inspection
                 )
             } finally {
-                // 所有第一層檔案都計入進度，包括被忽略的非 MP4。
+                // 進度僅計入 MP4，包含檔名異常的影片。
                 scanned++
                 onProgress(scanned, total)
             }
         }
+
+        snapshot.apply()
 
         val allDates = (groupedValid.keys + groupedSkipped.keys)
             .distinct()

@@ -21,6 +21,7 @@ object VideoInspector {
         val audioFormat: MediaFormat?,
         val error: String? = null,
         val frameRate: Int? = null,
+        val sourceRotation: Int = 0,
         val formatSignature: String? = null
     )
 	
@@ -31,7 +32,7 @@ object VideoInspector {
 		}
 	}
 
-    fun inspect(context: Context, uri: Uri): Inspection {
+    fun inspect(context: Context, uri: Uri, includeSignature: Boolean = true): Inspection {
         val extractor = MediaExtractor()
 
         return try {
@@ -75,7 +76,7 @@ object VideoInspector {
             }?.takeIf { it > 0 }
 
             val readable = video != null
-            val signature = if (video != null && audio != null) {
+            val signature = if (includeSignature && video != null && audio != null) {
                 buildFormatSignature(video, audio, frameRate)
             } else {
                 null
@@ -92,6 +93,7 @@ object VideoInspector {
                 audioFormat = audio,
                 error = if (video == null) "找不到影片軌道" else null,
                 frameRate = frameRate,
+                sourceRotation = video?.let { safeInt(it, MediaFormat.KEY_ROTATION) } ?: 0,
                 formatSignature = signature
             )
         } catch (security: SecurityException) {
@@ -130,6 +132,7 @@ object VideoInspector {
         isReadable = inspection.isReadable,
         issue = inspection.error,
         frameRate = inspection.frameRate,
+        sourceRotation = inspection.sourceRotation,
         formatSignature = inspection.formatSignature
     )
 

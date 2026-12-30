@@ -2,6 +2,7 @@ package com.videomerger.tablet.service
 
 import android.app.Notification
 import android.app.NotificationChannel
+import com.videomerger.tablet.app.CompletionFeedback
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -130,29 +131,8 @@ class MergeForegroundService : Service() {
         val state = MergeRuntime.state.value
         if (!state.finished || state.wasStopped) return
         val prefs = AppPreferences(this)
-        if (prefs.soundEnabled) {
-            runCatching {
-                val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 70)
-                tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 450)
-                android.os.Handler(mainLooper).postDelayed({ tone.release() }, 600L)
-            }
-        }
-        if (prefs.vibrationEnabled) {
-            runCatching {
-                val vibrator = if (Build.VERSION.SDK_INT >= 31) {
-                    getSystemService(android.os.VibratorManager::class.java).defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
-                }
-                if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(
-                    android.os.VibrationEffect.createOneShot(350L, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
-                ) else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(350L)
-                }
-            }
-        }
+        if (prefs.soundEnabled) CompletionFeedback.sound(this, prefs.soundCount)
+        if (prefs.vibrationEnabled) CompletionFeedback.vibrate(this, prefs.vibrationCount)
     }
 
     companion object {

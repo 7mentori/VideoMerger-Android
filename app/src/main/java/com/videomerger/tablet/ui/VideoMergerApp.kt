@@ -58,6 +58,9 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.videomerger.tablet.app.feedbackCounts
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -116,6 +119,7 @@ import com.videomerger.tablet.model.PendingOutput
 import com.videomerger.tablet.model.ResultStatus
 import com.videomerger.tablet.model.RunUiState
 import com.videomerger.tablet.model.VideoClip
+import com.videomerger.tablet.model.Turn
 import com.videomerger.tablet.service.MergeForegroundService
 import com.videomerger.tablet.service.MergeRuntime
 import com.videomerger.tablet.util.Formatters
@@ -602,7 +606,7 @@ private fun DailyScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    "$scanScannedFiles / $scanTotalFiles 個檔案",
+                                    "$scanScannedFiles / $scanTotalFiles 個 MP4",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(
@@ -762,6 +766,7 @@ private fun DailyScreen(
                     items(groups, key = { it.date.toString() }) { group ->
 						DailyGroupCard(
 							group = group,
+                            onTurn = viewModel::setTurn,
 							selectedClipUris = selectedClipUris,
 							expanded = expandedDates[group.date.toString()] == true,
 							onClipToggle = { uri, checked ->
@@ -832,6 +837,7 @@ private fun DailyScreen(
 @Composable
 private fun DailyGroupCard(
     group: DailyGroup,
+    onTurn: (Uri, Turn) -> Unit,
     selectedClipUris: Set<String>,
     expanded: Boolean,
     onClipToggle: (String, Boolean) -> Unit,
@@ -915,6 +921,13 @@ private fun DailyGroupCard(
                 )
             }
 
+            val portraits = group.clips.filter { it.displaySize.portrait }
+            if (portraits.isNotEmpty()) {
+                Text("直式影片 ${portraits.size} 部，可預覽並選擇旋轉方向", color = MaterialTheme.colorScheme.primary)
+                if (portraits.any { it.turn != com.videomerger.tablet.model.Turn.NONE }) {
+                    Text("合併時會重新編碼當天選取的所有影片，需要較長時間和額外暫存空間。")
+                }
+            }
             if (expanded) {
                 Divider(Modifier.padding(vertical = 6.dp))
 
@@ -949,6 +962,9 @@ private fun DailyGroupCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                    if (clip.displaySize.portrait) {
+                        PortraitControls(clip) { onTurn(clip.uri, it) }
                     }
                 }
 
@@ -1001,10 +1017,13 @@ private fun CustomScreen(
     var fileName by rememberSaveable {
         mutableStateOf("VideoMerger_Custom_Merge_${DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT).format(LocalDateTime.now())}")
     }
-    val valid = clips.filter { it.issue == null && it.isReadable && it.hasVideo && it.hasAudio && it.width == 3840 && it.height == 2160 }
+    val valid = clips.filter { it.customEligible }
+    val mixedDirections = valid.map { it.outputSize }.distinct().size > 1
+    val rotating = valid.any { it.turn != Turn.NONE }
     val bytes = valid.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     val free = StorageSpace.availableBytes()
-    val canFit = free == null || bytes <= free
+    val requiredBytes = if (rotating) bytes * 2 else bytes
+    val canFit = free == null || requiredBytes <= free
     val bounds = remember { mutableStateMapOf<String, Rect>() }
     val currentClips by rememberUpdatedState(clips)
     var draggingUri by remember { mutableStateOf<String?>(null) }
@@ -1032,7 +1051,7 @@ private fun CustomScreen(
         Text("多選時依系統選擇器回傳順序加入；可長按拖曳或使用上下箭頭調整實際合併順序。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
         if (isBusy) Text("正在檢查選取的影片…", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
         SummaryCard(
-            title = "自訂清單摘要",
+            title = if (rotating) "自訂清單摘要（整批重新編碼，含暫存約需 ${Formatters.bytes(requiredBytes)}）" else "自訂清單摘要",
             rows = listOf(
                 "清單影片" to "${clips.size} 部",
                 "有效影片" to "${valid.size} 部",
@@ -1042,6 +1061,7 @@ private fun CustomScreen(
             ),
             warning = when {
                 valid.size < 2 -> "至少需要兩部符合條件的影片。"
+                mixedDirections -> "請為剩下的 ${valid.count { it.outputSize.portrait }} 部直式影片選擇旋轉方向。"
                 !canFit -> "儲存空間不足，無法開始合併。"
                 free == null -> "無法確認剩餘空間，開始前會再詢問是否繼續。"
                 else -> null
@@ -1049,7 +1069,7 @@ private fun CustomScreen(
         )
         Button(
             onClick = { onStart(fileName) },
-            enabled = valid.size >= 2 && canFit && !runState.isRunning && !isBusy,
+            enabled = valid.size >= 2 && !mixedDirections && canFit && !runState.isRunning && !isBusy,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         ) {
             Icon(Icons.Default.PlayArrow, null)
@@ -1106,7 +1126,7 @@ private fun CustomScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(clip.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                                 Text(
-                                    "${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: "時間未知"}　${clip.width} × ${clip.height}　${Formatters.bytes(clip.sizeBytes)}",
+                                    "${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: "時間未知"}　${clip.displaySize.width} × ${clip.displaySize.height}　${Formatters.bytes(clip.sizeBytes)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1121,6 +1141,9 @@ private fun CustomScreen(
                             IconButton(onClick = { viewModel.removeCustomClip(index) }) {
                                 Icon(Icons.Default.Delete, contentDescription = "移除", tint = MaterialTheme.colorScheme.error)
                             }
+                        }
+                        if (clip.customEligible && clip.displaySize.portrait) {
+                            PortraitControls(clip) { viewModel.setCustomTurn(clip.uri, it) }
                         }
                     }
                 }
@@ -1184,16 +1207,25 @@ private fun SettingsScreen(
         }
         SettingsCard("完成提示") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("完成提示音")
+                val soundCount by viewModel.soundCount.collectAsStateWithLifecycle()
+                Text("完成提示音", Modifier.weight(1f))
+                FeedbackCountMenu(soundCount, "聲", viewModel::updateSoundCount)
                 Switch(checked = soundEnabled, onCheckedChange = viewModel::updateSound)
             }
-            OutlinedButton(onClick = { viewModel.testSound() }) { Text("測試提示音") }
+            val count by viewModel.vibrationCount.collectAsStateWithLifecycle()
+            var soundError by remember { mutableStateOf<String?>(null) }
+            var vibrationError by remember { mutableStateOf<String?>(null) }
+            Text("提示音使用裝置的媒體音量。", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { soundError = viewModel.testSound() }) { Text("測試提示音") }
+            soundError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Divider()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("完成震動")
+                Text("完成震動", Modifier.weight(1f))
+                FeedbackCountMenu(count, "下", viewModel::updateVibrationCount)
                 Switch(checked = vibrationEnabled, onCheckedChange = viewModel::updateVibration)
             }
-            OutlinedButton(onClick = { viewModel.testVibration() }) { Text("測試震動") }
+            OutlinedButton(onClick = { vibrationError = viewModel.testVibration() }) { Text("測試震動") }
+            vibrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
         SettingsCard("儲存空間使用量") {
             SettingsValueRow("App 安裝容量（估計）", Formatters.bytes(storageStats?.apkBytes))
@@ -1530,4 +1562,23 @@ private fun AppCard(
         ),
         content = content
     )
+}
+
+@Composable
+private fun FeedbackCountMenu(count: Int, unit: String, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.padding(end = 12.dp)) {
+        OutlinedButton(onClick = { expanded = true }) { Text("$count $unit ▾") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            feedbackCounts.forEach { times ->
+                DropdownMenuItem(
+                    text = { Text("$times $unit") },
+                    onClick = {
+                        onSelect(times)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }

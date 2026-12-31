@@ -7,6 +7,7 @@ import com.videomerger.tablet.model.Turn
 import android.os.SystemClock
 import com.videomerger.tablet.media.NativeMp4Merger
 import com.videomerger.tablet.media.VideoInspector
+import com.videomerger.tablet.media.mergeIssue
 import com.videomerger.tablet.model.MergeItemResult
 import com.videomerger.tablet.model.MergeMode
 import com.videomerger.tablet.model.MergeRequest
@@ -19,11 +20,6 @@ import com.videomerger.tablet.util.StorageSpace
 import java.io.IOException
 
 class MergeCoordinator(private val context: Context) {
-
-    companion object {
-        private const val MIXED_FORMAT_MESSAGE =
-            "影片來源存在多種格式，無法輸出"
-    }
 
     fun execute(
         request: MergeRequest,
@@ -128,8 +124,6 @@ class MergeCoordinator(private val context: Context) {
                 // 第一階段：重新檢查來源影片。
                 val validClips = mutableListOf<VideoClip>()
                 val preflightIssues = mutableListOf<String>()
-                val signatures = mutableSetOf<String>()
-                var unknownFrameRate = false
 
                 for (clip in job.clips) {
                     if (MergeRuntime.shouldStop()) break
@@ -161,17 +155,7 @@ class MergeCoordinator(private val context: Context) {
                                 "${clip.displayName}：無音訊軌道"
                         }
 
-                        inspection.frameRate == null -> {
-                            unknownFrameRate = true
-                        }
-
-                        inspection.formatSignature == null -> {
-                            unknownFrameRate = true
-                        }
-
                         else -> {
-                            signatures += inspection.formatSignature
-
                             validClips += VideoInspector.toClip(
                                 clip.uri,
                                 clip.displayName,
@@ -217,24 +201,14 @@ class MergeCoordinator(private val context: Context) {
                 }
 
                 val rotating = validClips.any { it.turn != Turn.NONE }
-                val incompatible = if (rotating) {
-                    validClips.any { it.turn != Turn.NONE && !it.displaySize.portrait } ||
-                        validClips.map { it.outputSize }.distinct().size > 1 ||
-                        validClips.map { VideoInspector.normalizeFrameRate(it.frameRate) }.distinct().size > 1 ||
-                        signatures.map { it.substringAfter("};AUDIO{") }.distinct().size > 1
-                } else signatures.size > 1
-                if (
-                    incompatible ||
-                    unknownFrameRate
-                ) {
+                val formatIssue = validClips.mergeIssue()
+                if (formatIssue != null) {
                     results += MergeItemResult(
                         job.label,
                         null,
                         ResultStatus.FAILED,
                         0L,
-                        if (validClips.any { it.displaySize.portrait && it.turn == Turn.NONE })
-                            "請展開日期確認直式影片的旋轉方向，並確認解析度、FPS 和音訊格式一致。"
-                        else MIXED_FORMAT_MESSAGE
+                        formatIssue
                     )
 
                     MergeRuntime.update {

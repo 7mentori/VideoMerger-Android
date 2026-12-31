@@ -17,13 +17,31 @@ class FrameSizeTest {
         assertFalse(FrameSize(1080, 1080).portrait)
     }
 
-    @Test fun customMergeAcceptsBoth4KOrientations() {
-        assertTrue(landscape.is4K)
-        assertTrue(portrait.is4K)
-        assertFalse(FrameSize(1080, 1920).is4K)
-        assertFalse(FrameSize(3840, 3840).is4K)
+    @Test fun acceptsAnyPositiveFrameSize() {
+        assertTrue(landscape.isValid)
+        assertTrue(portrait.isValid)
+        assertTrue(FrameSize(1080, 1920).isValid)
+        assertTrue(FrameSize(1920, 1080).isValid)
+        assertTrue(FrameSize(1080, 1080).isValid)
+        assertFalse(FrameSize(0, 1080).isValid)
+        assertFalse(FrameSize(1920, -1).isValid)
         for (turn in listOf(Turn.LEFT, Turn.RIGHT)) {
             assertEquals(landscape, landscape.rotate(270).rotate(turn.clockwise))
+        }
+    }
+
+    @Test fun halfTurnPreservesBothOrientations() {
+        assertEquals(180, Turn.HALF.clockwise)
+        assertEquals(landscape, landscape.rotate(Turn.HALF.clockwise))
+        assertEquals(portrait, landscape.rotate(90).rotate(Turn.HALF.clockwise))
+    }
+
+    @Test fun portraitWarningFollowsOutputAfterCameraAndUserRotation() {
+        for (source in listOf(portrait, landscape.rotate(90), FrameSize(1080, 1920))) {
+            assertTrue(source.rotate(Turn.NONE.clockwise).portrait)
+            assertTrue(source.rotate(Turn.HALF.clockwise).portrait)
+            assertFalse(source.rotate(Turn.LEFT.clockwise).portrait)
+            assertFalse(source.rotate(Turn.RIGHT.clockwise).portrait)
         }
     }
 

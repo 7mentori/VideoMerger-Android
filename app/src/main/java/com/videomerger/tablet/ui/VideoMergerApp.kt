@@ -10,6 +10,10 @@ import android.content.pm.PackageManager
 import android.provider.DocumentsContract
 import android.app.Activity.RESULT_OK
 import android.net.Uri
+import androidx.compose.ui.graphics.Color as Palette
+import androidx.compose.foundation.shape.RoundedCornerShape as Rounded
+import androidx.compose.foundation.BorderStroke as Stroke
+import androidx.compose.material3.Shapes as AppShapes
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,11 +21,14 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,9 +42,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.videomerger.tablet.model.shootingOrder
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -94,15 +101,10 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,8 +116,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.videomerger.tablet.BuildConfig
 import com.videomerger.tablet.app.MainViewModel
 import com.videomerger.tablet.model.DailyGroup
+import com.videomerger.tablet.model.DateOrder
+import com.videomerger.tablet.media.mergeIssue
 import com.videomerger.tablet.model.MergeMode
-import com.videomerger.tablet.model.PendingOutput
 import com.videomerger.tablet.model.ResultStatus
 import com.videomerger.tablet.model.RunUiState
 import com.videomerger.tablet.model.VideoClip
@@ -124,9 +127,7 @@ import com.videomerger.tablet.service.MergeForegroundService
 import com.videomerger.tablet.service.MergeRuntime
 import com.videomerger.tablet.util.Formatters
 import com.videomerger.tablet.util.StorageSpace
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -139,6 +140,13 @@ private enum class MainTab(val title: String) {
 
 @Composable
 fun VideoMergerApp(viewModel: MainViewModel) {
+    CompositionLocalProvider(LocalThumbnails provides viewModel.thumbnails) {
+        MergerContent(viewModel)
+    }
+}
+
+@Composable
+private fun MergerContent(viewModel: MainViewModel) {
     val context = LocalContext.current
     val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
     val sourceUri by viewModel.sourceUri.collectAsStateWithLifecycle()
@@ -156,10 +164,13 @@ fun VideoMergerApp(viewModel: MainViewModel) {
     val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
     val vibrationEnabled by viewModel.vibrationEnabled.collectAsStateWithLifecycle()
-    val pendingOutputs by viewModel.pendingOutputs.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val runState by MergeRuntime.state.collectAsState()
     var currentTab by rememberSaveable { mutableStateOf(MainTab.OVERVIEW) }
+    val analyzeFromHome: () -> Unit = {
+        currentTab = MainTab.DAILY
+        if (!isAnalyzing) viewModel.analyzeDaily()
+    }
     var showUnknownSpaceDialog by remember { mutableStateOf(false) }
     var showStopDialog by remember { mutableStateOf(false) }
     var showMessageDialog by remember { mutableStateOf(false) }
@@ -206,11 +217,6 @@ fun VideoMergerApp(viewModel: MainViewModel) {
     LaunchedEffect(message) {
         if (message != null) showMessageDialog = true
     }
-    LaunchedEffect(runState.isRunning, runState.status, runState.finished) {
-        if ((runState.isRunning && runState.status == "讀取來源影片") || runState.finished) {
-            viewModel.refreshPendingOutputs()
-        }
-    }
     LaunchedEffect(runState.finished, runState.mode, runState.results) {
         if (runState.finished && runState.mode == MergeMode.CUSTOM &&
             runState.results.isNotEmpty() && runState.results.all { it.status == ResultStatus.SUCCESS }) {
@@ -226,27 +232,37 @@ fun VideoMergerApp(viewModel: MainViewModel) {
     }
 
 	val light = lightColorScheme(
-		primary = androidx.compose.ui.graphics.Color(0xFFF59E0B),
+        onBackground = Palette(0xFF112746), surfaceVariant = Palette(0xFFE4EFFF),
+        surfaceContainer = Palette(0xFFF5F9FF), surfaceContainerHigh = Palette(0xFFEDF5FF),
+        surfaceContainerHighest = Palette(0xFFE2EEFF), surfaceTint = Palette(0xFF155FD5),
+        outlineVariant = Palette(0xFFD2E3FA), outline = Palette(0xFF607FA6),
+		primary = androidx.compose.ui.graphics.Color(0xFF155FD5),
 		onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		primaryContainer = androidx.compose.ui.graphics.Color(0xFFFFE8B3),
-		onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF573600),
-		secondary = androidx.compose.ui.graphics.Color(0xFF16A36A),
+		primaryContainer = androidx.compose.ui.graphics.Color(0xFFDBEBFF),
+		onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF103E83),
+		secondary = androidx.compose.ui.graphics.Color(0xFF2061AC),
 		onSecondary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		secondaryContainer = androidx.compose.ui.graphics.Color(0xFFD8F3E5),
-		onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFF124B35),
-		background = androidx.compose.ui.graphics.Color(0xFFFFF9ED),
-		surface = androidx.compose.ui.graphics.Color(0xFFFFFDF7),
-		surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFFFFDF7),
-		onSurface = androidx.compose.ui.graphics.Color(0xFF27364A),
-		onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF667085),
-		error = androidx.compose.ui.graphics.Color(0xFFDC4444)
+		secondaryContainer = androidx.compose.ui.graphics.Color(0xFF155FD5),
+		onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+		background = androidx.compose.ui.graphics.Color(0xFFEFF6FF),
+		surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+		surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+		onSurface = androidx.compose.ui.graphics.Color(0xFF112746),
+		onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF506785),
+		error = androidx.compose.ui.graphics.Color(0xFFBC343D)
 	)
     val darkScheme = darkColorScheme(
+        background = Palette(0xFF091727), surface = Palette(0xFF10243B),
+        surfaceVariant = Palette(0xFF1A3653), primaryContainer = Palette(0xFF193F70),
+        onPrimaryContainer = Palette(0xFFE1EFFF), secondaryContainer = Palette(0xFF2359A7),
+        onSecondaryContainer = Palette.White, onPrimary = Palette(0xFF002D65),
+        outlineVariant = Palette(0xFF244261),
         primary = androidx.compose.ui.graphics.Color(0xFFA9C8F4),
         secondary = androidx.compose.ui.graphics.Color(0xFFB9CBE3)
     )
 
-    MaterialTheme(colorScheme = if (dark) darkScheme else light) {
+    MaterialTheme(colorScheme = if (dark) darkScheme else light,
+        shapes = AppShapes(small = Rounded(12.dp), medium = Rounded(16.dp), large = Rounded(22.dp))) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
 				val availableHeight = this.maxHeight
@@ -256,7 +272,7 @@ fun VideoMergerApp(viewModel: MainViewModel) {
                         NavigationRail(
 							containerColor = MaterialTheme.colorScheme.surface
 						) {
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(24.dp))
                             MainTab.entries.forEach { tab ->
                                 NavigationRailItem(
                                     selected = currentTab == tab,
@@ -292,9 +308,9 @@ fun VideoMergerApp(viewModel: MainViewModel) {
                                 isBusy = isBusy,
                                 soundEnabled = soundEnabled,
                                 vibrationEnabled = vibrationEnabled,
-                                pendingOutputs = pendingOutputs,
                                 runState = runState,
                                 onPickSource = { sourcePicker.launch(null) },
+                                onAnalyze = analyzeFromHome,
                                 onPickCustom = { customPicker.launch("video/mp4") },
                                 onStartDaily = { requestStart { allow -> viewModel.startDailyMerge(allow) } },
                                 onStartCustom = { fileName -> requestStart { allow -> viewModel.startCustomMerge(fileName, allow) } },
@@ -345,9 +361,9 @@ fun VideoMergerApp(viewModel: MainViewModel) {
                                 isBusy = isBusy,
                                 soundEnabled = soundEnabled,
                                 vibrationEnabled = vibrationEnabled,
-                                pendingOutputs = pendingOutputs,
                                 runState = runState,
                                 onPickSource = { sourcePicker.launch(null) },
+                                onAnalyze = analyzeFromHome,
                                 onPickCustom = { customPicker.launch("video/mp4") },
                                 onStartDaily = { requestStart { allow -> viewModel.startDailyMerge(allow) } },
                                 onStartCustom = { fileName -> requestStart { allow -> viewModel.startCustomMerge(fileName, allow) } },
@@ -433,9 +449,9 @@ private fun MainTabContent(
     isBusy: Boolean,
     soundEnabled: Boolean,
     vibrationEnabled: Boolean,
-    pendingOutputs: List<PendingOutput>,
     runState: RunUiState,
     onPickSource: () -> Unit,
+    onAnalyze: () -> Unit,
     onPickCustom: () -> Unit,
     onStartDaily: () -> Unit,
     onStartCustom: (String) -> Unit,
@@ -443,7 +459,8 @@ private fun MainTabContent(
 ) {
     when (tab) {
         MainTab.OVERVIEW -> OverviewScreen(
-            sourceName, sourceUri, sourceAccessible, analysis, onPickSource, modifier
+            viewModel, sourceName, sourceUri, sourceAccessible, analysis, onPickSource, onAnalyze,
+            isAnalyzing = isAnalyzing, busy = isBusy || runState.isRunning, modifier = modifier
         )
         MainTab.DAILY -> DailyScreen(
 			viewModel = viewModel,
@@ -462,39 +479,96 @@ private fun MainTabContent(
             viewModel, customClips, customIssues, isBusy, runState, onPickCustom, onStartCustom, modifier
         )
         MainTab.SETTINGS -> SettingsScreen(
-            viewModel, sourceUri, sourceAccessible, soundEnabled, vibrationEnabled, pendingOutputs, onPickSource, modifier
+            viewModel, soundEnabled, vibrationEnabled, modifier
         )
     }
 }
 
 @Composable
 private fun OverviewScreen(
+    viewModel: MainViewModel,
     sourceName: String,
     sourceUri: Uri?,
     sourceAccessible: Boolean,
     analysis: com.videomerger.tablet.model.DailyAnalysis?,
     onPickSource: () -> Unit,
+    onAnalyze: () -> Unit,
+    isAnalyzing: Boolean,
+    busy: Boolean,
     modifier: Modifier = Modifier
 ) {
     val free = StorageSpace.availableBytes()
     Column(modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("總覽", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("來源資料夾", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(if (sourceUri == null) "尚未選擇來源資料夾" else sourceName, style = MaterialTheme.typography.bodyLarge)
-                StatusLine(
-                    text = when {
-                        sourceUri == null -> "尚未設定"
-                        sourceAccessible -> "可以存取"
-                        else -> "無法存取，請重新連接或授權"
-                    },
-                    positive = sourceAccessible
-                )
-                Button(onClick = onPickSource) {
-                    Icon(Icons.Default.FolderOpen, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (sourceUri == null) "選擇來源資料夾" else "重新選擇來源資料夾")
+        ScreenHeading("總覽", Icons.Default.Home)
+        var showAccessDetails by rememberSaveable { mutableStateOf(false) }
+        var outputAccessible by remember { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(sourceUri, busy) {
+            if (!busy) outputAccessible = withContext(Dispatchers.IO) { viewModel.outputFolderAccessible() }
+        }
+        val sourceCard: @Composable (Modifier) -> Unit = { cardModifier ->
+            AppCard(cardModifier) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("來源資料夾", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(if (sourceUri == null) "尚未選擇來源資料夾" else sourceName, style = MaterialTheme.typography.bodyLarge)
+                    Text("按下分析後，會前往每日合併顯示掃描進度。", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = onPickSource, enabled = !busy && !isAnalyzing) {
+                            Icon(Icons.Default.FolderOpen, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (sourceUri == null) "選擇來源資料夾" else "重新選擇來源資料夾")
+                        }
+                        Button(onClick = onAnalyze, enabled = isAnalyzing || (sourceUri != null && !busy)) {
+                            Icon(if (analysis != null) Icons.Default.Refresh else Icons.Default.PlayArrow, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(when {
+                                isAnalyzing -> "查看分析進度"
+                                analysis != null -> "重新分析"
+                                else -> "開始分析"
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        val accessCard: @Composable (Modifier) -> Unit = { cardModifier ->
+            AppCard(cardModifier) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("存取狀態", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    StatusLine(when {
+                        sourceUri == null -> "來源資料夾尚未設定"
+                        sourceAccessible -> "來源資料夾可以存取"
+                        else -> "來源無法存取，請重新連接或授權"
+                    }, sourceAccessible)
+                    when (outputAccessible) {
+                        true -> StatusLine("輸出位置可查詢 · Movies/VideoMerger", true)
+                        false -> StatusLine("無法確認輸出位置的存取狀態", false)
+                        null -> Text("正在檢查輸出位置…", style = MaterialTheme.typography.bodySmall)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = viewModel::recheckSourceFolder,
+                            enabled = sourceUri != null && !busy && !isAnalyzing) { Text("重新檢查來源資料夾") }
+                        TextButton(onClick = { showAccessDetails = !showAccessDetails }) {
+                            Text(if (showAccessDetails) "收合資訊" else "存取資訊")
+                        }
+                    }
+                    if (showAccessDetails) Text(
+                        "來源使用 Android 系統資料夾選擇器授予的持續讀取權限。輸出使用 MediaStore 寫入內部儲存空間的 Movies/VideoMerger。App 不要求廣泛儲存空間權限。",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 680.dp) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    sourceCard(Modifier.weight(1f).fillMaxHeight())
+                    accessCard(Modifier.weight(1f).fillMaxHeight())
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    sourceCard(Modifier.fillMaxWidth())
+                    accessCard(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -509,7 +583,6 @@ private fun OverviewScreen(
                 Text("顯示平板內部儲存空間可用容量", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("App 不會在啟動時自動掃描影片。請前往「每日合併」並手動開始分析。", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -530,15 +603,26 @@ private fun DailyScreen(
     val groups = analysis?.groups.orEmpty()
     val abnormalFiles = analysis?.abnormalFiles.orEmpty()
     val selectedGroups = groups.filter { it.date.toString() in selectedDates }
-    val selectedClips = selectedGroups.flatMap { group ->
-        group.clips.filter { it.uri.toString() in selectedClipUris }
+    val selections = selectedGroups.associate { group ->
+        group.date to group.clips.filter { it.uri.toString() in selectedClipUris }
     }
+    val selectedClips = selections.values.flatten()
+    val mismatch = selections.entries.firstOrNull { (_, clips) ->
+        clips.map { it.outputSize }.distinct().size > 1
+    }?.key
+    val extraBytes = selections.values.maxOfOrNull { clips ->
+        if (clips.any { it.turn != Turn.NONE }) clips.sumOf { it.sizeBytes.coerceAtLeast(0L) } else 0L
+    } ?: 0L
     val selectedBytes = selectedClips.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     val free = StorageSpace.availableBytes()
-    val canFit = free == null || selectedBytes <= free
+    val canFit = free == null || selectedBytes + extraBytes <= free
 
     var showAbnormal by rememberSaveable { mutableStateOf(false) }
-    val expandedDates = remember { mutableStateMapOf<String, Boolean>() }
+    val gridDates = remember(isAnalyzing) { mutableStateMapOf<String, Boolean>() }
+    val reorder = remember { ClipReorder() }
+    var preview by remember { mutableStateOf<PreviewQueue?>(null) }
+    preview?.let { PreviewPlayer(it, selectedClipUris, viewModel) { preview = null } }
+    val expandedDates = remember(isAnalyzing) { mutableStateMapOf<String, Boolean>() }
 
     Column(
         modifier.fillMaxSize().padding(horizontal = 18.dp)
@@ -548,11 +632,7 @@ private fun DailyScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "每日合併",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            ScreenHeading("每日合併", Icons.Default.PlayArrow)
 
             OutlinedButton(
                 onClick = { viewModel.analyzeDaily() },
@@ -636,66 +716,13 @@ private fun DailyScreen(
                         Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("已選日期")
-                            Text(
-                                "${selectedGroups.size} / ${groups.size} 天",
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("已選 ${selectedGroups.size} / ${groups.size} 天", fontWeight = FontWeight.SemiBold)
+                            Text("${selectedClips.size} 部", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text("預估 ${Formatters.bytes(selectedBytes)}", fontWeight = FontWeight.SemiBold)
                         }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("已選影片")
-                            Text(
-                                "${selectedClips.size} 部",
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("預估輸出大小")
-                            Text(
-                                Formatters.bytes(selectedBytes),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Divider()
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "目前可用空間",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(
-                                Formatters.bytes(free),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "輸出後預估剩餘",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(
-                                if (free == null) "無法確認"
-                                else Formatters.bytes(free - selectedBytes),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        Text("目前可用 ${Formatters.bytes(free)}   ·   輸出後預估剩餘 ${if (free == null) "未知" else Formatters.bytes(free - selectedBytes)}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                         when {
                             selectedGroups.isEmpty() -> {
@@ -705,6 +732,10 @@ private fun DailyScreen(
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
+                            mismatch != null -> Text(
+                                "$mismatch 的影片方向或解析度不一致，請旋轉或取消勾選。", color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
                             !canFit -> {
                                 Text(
                                     "儲存空間不足，無法開始合併。",
@@ -725,7 +756,7 @@ private fun DailyScreen(
 
                 Button(
                     onClick = onStart,
-                    enabled = selectedGroups.isNotEmpty() &&
+                    enabled = selectedGroups.isNotEmpty() && mismatch == null &&
                         canFit &&
                         !runState.isRunning,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
@@ -735,93 +766,131 @@ private fun DailyScreen(
                     Text("開始合併")
                 }
 
-                Text(
-                    "日期清單",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (runState.finished && runState.mode == MergeMode.DAILY) {
-                        item {
-                            RunResultsCard(runState)
+                val dateOrder by viewModel.dateOrder.collectAsStateWithLifecycle()
+                val displayedGroups = remember(groups, dateOrder) { dateOrder.arrange(groups) }
+                val listState = rememberLazyListState()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "日期清單",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    val newestFirst = dateOrder == DateOrder.NEWEST_FIRST
+                    OutlinedButton(
+                        enabled = groups.size > 1 && !reorder.active,
+                        onClick = {
+                            viewModel.toggleDateOrder()
+                            listState.requestScrollToItem(0)
                         }
+                    ) {
+                        Icon(
+                            if (newestFirst) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                            contentDescription = if (newestFirst) "切換為最舊在前" else "切換為最新在前",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (newestFirst) "最新在前" else "最舊在前")
                     }
+                }
 
-                    if (groups.none { it.validCount > 0 }) {
-                        item {
-                            Text(
-                                "沒有符合條件的影片",
-                                color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val layout = GalleryLayout(maxWidth.value)
+                    ReorderList(Modifier.fillMaxSize(), reorder, !runState.isRunning, viewModel::moveClip,
+                        state = listState,
+                        lastIndex = { date -> groups.first { it.date.toString() == date }.clips.lastIndex }) {
+                        if (runState.finished && runState.mode == MergeMode.DAILY) {
+                            item {
+                                RunResultsCard(runState)
+                            }
                         }
-                    }
 
-                    items(groups, key = { it.date.toString() }) { group ->
-						DailyGroupCard(
-							group = group,
-                            onTurn = viewModel::setTurn,
-							selectedClipUris = selectedClipUris,
-							expanded = expandedDates[group.date.toString()] == true,
-							onClipToggle = { uri, checked ->
-								viewModel.setClipSelected(uri, checked)
-							},
-							onDateToggle = { selected ->
-								viewModel.setDateSelected(group.date.toString(), selected)
-							},
-							onExpand = {
-								val key = group.date.toString()
-								expandedDates[key] = !(expandedDates[key] ?: false)
-							}
-						)
-                    }
+                        if (groups.none { it.validCount > 0 }) {
+                            item {
+                                Text(
+                                    "沒有符合條件的影片",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
 
-                    if (abnormalFiles.isNotEmpty()) {
-                        item {
-                            AppCard(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(14.dp)) {
-                                    Row(
-                                        Modifier.fillMaxWidth().clickable {
-                                            showAbnormal = !showAbnormal
-                                        },
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Warning,
-                                            null,
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            "異常 MP4（${abnormalFiles.size}）",
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Icon(
-                                            if (showAbnormal) Icons.Default.ExpandLess
-                                            else Icons.Default.ExpandMore,
-                                            null
-                                        )
+                        displayedGroups.forEach { group ->
+                            val date = group.date.toString()
+                            val expanded = expandedDates[date] == true
+                            val grid = gridDates[date] ?: true
+                            item(key = date) {
+                                DailyGroupCard(
+                                    group = group,
+                                    grid = grid,
+                                    onGrid = { gridDates[date] = it },
+                                    restore = { viewModel.restoreOrder(date) },
+                                    selectedClipUris = selectedClipUris,
+                                    expanded = expanded,
+                                    onDateToggle = { viewModel.setDateSelected(date, it) },
+                                    onExpand = { expandedDates[date] = !expanded }
+                                )
+                            }
+                            if (expanded) {
+                                val ordered = reorder.ordered(date, group.clips)
+                                if (grid) {
+                                    galleryRows(ordered, date, layout, reorder,
+                                        selected = selectedClipUris, toggle = viewModel::setClipSelected,
+                                        open = { preview = PreviewQueue(group.clips, it, date) })
+                                } else {
+                                    itemsIndexed(ordered, key = { i, _ -> "$date-list-$i" }) { index, clip ->
+                                        val uri = clip.uri.toString()
+                                        DailyClipRow(clip, index, uri in selectedClipUris,
+                                            modifier = reorder.cell(date, index, clip, false),
+                                            open = { preview = PreviewQueue(group.clips, index, date) },
+                                            onToggle = { viewModel.setClipSelected(uri, it) },
+                                            onTurn = { viewModel.setTurn(clip.uri, it) })
                                     }
+                                }
+                            }
+                        }
 
-                                    if (showAbnormal) {
-                                        abnormalFiles.forEach { issue ->
-                                            Divider(Modifier.padding(vertical = 6.dp))
-                                            Text(
-                                                issue.name,
-                                                fontWeight = FontWeight.Medium
+                        if (abnormalFiles.isNotEmpty()) {
+                            item {
+                                AppCard(Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                showAbnormal = !showAbnormal
+                                            },
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Warning,
+                                                null,
+                                                tint = MaterialTheme.colorScheme.error
                                             )
+                                            Spacer(Modifier.width(8.dp))
                                             Text(
-                                                issue.reason,
-                                                color = MaterialTheme.colorScheme.error,
-                                                style = MaterialTheme.typography.bodySmall
+                                                "異常 MP4（${abnormalFiles.size}）",
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.weight(1f)
                                             )
+                                            Icon(
+                                                if (showAbnormal) Icons.Default.ExpandLess
+                                                else Icons.Default.ExpandMore,
+                                                null
+                                            )
+                                        }
+
+                                        if (showAbnormal) {
+                                            abnormalFiles.forEach { issue ->
+                                                Divider(Modifier.padding(vertical = 6.dp))
+                                                Text(
+                                                    issue.name,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                                Text(
+                                                    issue.reason,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -836,11 +905,12 @@ private fun DailyScreen(
 
 @Composable
 private fun DailyGroupCard(
+    grid: Boolean,
+    onGrid: (Boolean) -> Unit,
+    restore: () -> Unit,
     group: DailyGroup,
-    onTurn: (Uri, Turn) -> Unit,
     selectedClipUris: Set<String>,
     expanded: Boolean,
-    onClipToggle: (String, Boolean) -> Unit,
     onDateToggle: (Boolean) -> Unit,
     onExpand: () -> Unit
 ) {
@@ -923,49 +993,22 @@ private fun DailyGroupCard(
 
             val portraits = group.clips.filter { it.displaySize.portrait }
             if (portraits.isNotEmpty()) {
-                Text("直式影片 ${portraits.size} 部，可預覽並選擇旋轉方向", color = MaterialTheme.colorScheme.primary)
-                if (portraits.any { it.turn != com.videomerger.tablet.model.Turn.NONE }) {
-                    Text("合併時會重新編碼當天選取的所有影片，需要較長時間和額外暫存空間。")
-                }
+                Text("直式影片 ${portraits.size} 部", color = MaterialTheme.colorScheme.primary)
+            }
+            if (selectedClips.any { it.turn != Turn.NONE }) {
+                Text("旋轉時會重新編碼當天所選影片，請預留暫存空間。", style = MaterialTheme.typography.bodySmall)
             }
             if (expanded) {
                 Divider(Modifier.padding(vertical = 6.dp))
-
-                Text(
-                    "符合條件的影片（${group.validCount} 部）",
-                    fontWeight = FontWeight.Medium
-                )
-
-                group.clips.forEach { clip ->
-                    val uri = clip.uri.toString()
-                    val checked = uri in selectedClipUris
-
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = checked,
-                            onCheckedChange = { onClipToggle(uri, it) },
-                            enabled = selectionEnabled
-                        )
-
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                clip.displayName,
-                                fontWeight = FontWeight.Medium,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                "${Formatters.bytes(clip.sizeBytes)}　${if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else "長度未知"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    if (clip.displaySize.portrait) {
-                        PortraitControls(clip) { onTurn(clip.uri, it) }
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("${group.validCount} 部", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    ModeSwitch(grid, onGrid)
+                }
+                val changed = remember(group.clips) { group.clips != group.clips.sortedWith(shootingOrder) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("輕點播放，長按可調整當天順序。", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = restore, enabled = changed) { Text("恢復時間排序") }
                 }
 
                 if (group.skipped.isNotEmpty()) {
@@ -1004,6 +1047,42 @@ private fun DailyGroupCard(
 }
 
 @Composable
+private fun DailyClipRow(
+    clip: VideoClip, index: Int, checked: Boolean, modifier: Modifier, open: () -> Unit,
+    onToggle: (Boolean) -> Unit, onTurn: (Turn) -> Unit
+) {
+    Surface(onClick = open, modifier = modifier, shape = Rounded(14.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${index + 1}", color = MaterialTheme.colorScheme.primary)
+                Checkbox(checked = checked, onCheckedChange = onToggle)
+                Column(Modifier.weight(1f)) {
+                    Text(clip.displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                    val duration = if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else "長度未知"
+                    Text("${Formatters.bytes(clip.sizeBytes)}　$duration",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Box {
+                    var menuOpen by remember { mutableStateOf(false) }
+                    TextButton(onClick = { menuOpen = true }) {
+                        Text(if (clip.turn == Turn.NONE) "旋轉" else clip.turn.label)
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        Turn.entries.forEach { turn ->
+                            DropdownMenuItem(text = { Text(turn.label) }, onClick = {
+                                menuOpen = false
+                                onTurn(turn)
+                            })
+                        }
+                    }
+                }
+            }
+            if (clip.displaySize.portrait) PortraitControls(clip, onTurn)
+        }
+    }
+}
+
+@Composable
 private fun CustomScreen(
     viewModel: MainViewModel,
     clips: List<VideoClip>,
@@ -1018,15 +1097,16 @@ private fun CustomScreen(
         mutableStateOf("VideoMerger_Custom_Merge_${DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT).format(LocalDateTime.now())}")
     }
     val valid = clips.filter { it.customEligible }
-    val mixedDirections = valid.map { it.outputSize }.distinct().size > 1
+    val formatIssue = valid.mergeIssue()
     val rotating = valid.any { it.turn != Turn.NONE }
     val bytes = valid.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     val free = StorageSpace.availableBytes()
     val requiredBytes = if (rotating) bytes * 2 else bytes
     val canFit = free == null || requiredBytes <= free
-    val bounds = remember { mutableStateMapOf<String, Rect>() }
-    val currentClips by rememberUpdatedState(clips)
-    var draggingUri by remember { mutableStateOf<String?>(null) }
+    val reorder = remember { ClipReorder() }
+    var grid by rememberSaveable { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<PreviewQueue?>(null) }
+    preview?.let { PreviewPlayer(it, emptySet(), viewModel) { preview = null } }
 
     Column(modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(
@@ -1034,7 +1114,7 @@ private fun CustomScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("自訂合併", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            ScreenHeading("自訂合併", Icons.Default.FolderOpen)
             Button(onClick = onPickFiles, enabled = !runState.isRunning && !isBusy) {
                 Icon(Icons.Default.FolderOpen, null)
                 Spacer(Modifier.width(6.dp))
@@ -1048,102 +1128,83 @@ private fun CustomScreen(
             label = { Text("輸出檔名（不含副檔名）") },
             singleLine = true
         )
-        Text("多選時依系統選擇器回傳順序加入；可長按拖曳或使用上下箭頭調整實際合併順序。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-        if (isBusy) Text("正在檢查選取的影片…", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-        SummaryCard(
-            title = if (rotating) "自訂清單摘要（整批重新編碼，含暫存約需 ${Formatters.bytes(requiredBytes)}）" else "自訂清單摘要",
-            rows = listOf(
-                "清單影片" to "${clips.size} 部",
-                "有效影片" to "${valid.size} 部",
-                "預估輸出大小" to Formatters.bytes(bytes),
-                "目前可用空間" to Formatters.bytes(free),
-                "輸出後預估剩餘" to if (free == null) "無法確認剩餘空間" else Formatters.bytes(free - bytes)
-            ),
-            warning = when {
-                valid.size < 2 -> "至少需要兩部符合條件的影片。"
-                mixedDirections -> "請為剩下的 ${valid.count { it.outputSize.portrait }} 部直式影片選擇旋轉方向。"
-                !canFit -> "儲存空間不足，無法開始合併。"
-                free == null -> "無法確認剩餘空間，開始前會再詢問是否繼續。"
-                else -> null
-            }
-        )
-        Button(
-            onClick = { onStart(fileName) },
-            enabled = valid.size >= 2 && !mixedDirections && canFit && !runState.isRunning && !isBusy,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-        ) {
-            Icon(Icons.Default.PlayArrow, null)
-            Spacer(Modifier.width(8.dp))
-            Text("開始自訂合併")
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (isBusy) "正在檢查 MP4…" else "輕點播放，長按拖曳可調整合併順序。",
+                Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ModeSwitch(grid) { grid = it }
         }
-        if (runState.finished && runState.mode == MergeMode.CUSTOM) RunResultsCard(runState)
-        if (issues.isNotEmpty()) {
-            Text("不符合條件的檔案會在開始時略過：${issues.size} 筆", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
-        if (clips.isEmpty()) {
-            EmptyState("自訂清單目前是空的", "加入兩部以上符合 4K、有影片軌道及音訊軌道的 MP4。")
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(clips, key = { _, clip -> clip.uri.toString() }) { index, clip ->
-                    val key = clip.uri.toString()
-                    Card(
-                        Modifier.fillMaxWidth()
-                            .onGloballyPositioned { bounds[key] = it.boundsInParent() }
-                            .pointerInput(key) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { draggingUri = key },
-                                    onDragEnd = { draggingUri = null },
-                                    onDragCancel = { draggingUri = null },
-                                    onDrag = { change, _ ->
-                                        change.consume()
-                                        val origin = bounds[key] ?: return@detectDragGesturesAfterLongPress
-                                        val pointerY = origin.top + change.position.y
-                                        val targetKey = bounds.entries.firstOrNull { (_, rect) -> pointerY in rect.top..rect.bottom }?.key
-                                        val latest = currentClips
-                                        val from = latest.indexOfFirst { it.uri.toString() == draggingUri }
-                                        val to = latest.indexOfFirst { it.uri.toString() == targetKey }
-                                        if (from >= 0 && to >= 0 && from != to) {
-                                            viewModel.moveCustomClip(from, to)
-                                            draggingUri = key
-                                        }
-                                    }
-                                )
-                            },
-						colors = CardDefaults.cardColors(
-							containerColor = if (draggingUri == key) {
-								MaterialTheme.colorScheme.primaryContainer
-							} else {
-								MaterialTheme.colorScheme.surface
-							}
-						)
-                    ) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${index + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(clip.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: "時間未知"}　${clip.displaySize.width} × ${clip.displaySize.height}　${Formatters.bytes(clip.sizeBytes)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (clip.issue != null) Text(clip.issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                            }
-                            IconButton(onClick = { viewModel.moveCustomClip(index, (index - 1).coerceAtLeast(0)) }, enabled = index > 0) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = "上移")
-                            }
-                            IconButton(onClick = { viewModel.moveCustomClip(index, (index + 1).coerceAtMost(clips.lastIndex)) }, enabled = index < clips.lastIndex) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = "下移")
-                            }
-                            IconButton(onClick = { viewModel.removeCustomClip(index) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "移除", tint = MaterialTheme.colorScheme.error)
-                            }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val layout = GalleryLayout(maxWidth.value)
+            ReorderList(Modifier.fillMaxSize(), reorder, !isBusy && !runState.isRunning, viewModel::moveClip,
+                lastIndex = { clips.lastIndex }) {
+                item(key = "summary") {
+                    SummaryCard(
+                        title = if (rotating) "自訂清單摘要（整批重新編碼，含暫存約需 ${Formatters.bytes(requiredBytes)}）" else "自訂清單摘要",
+                        rows = listOf(
+                            "清單影片" to "${clips.size} 部",
+                            "有效影片" to "${valid.size} 部",
+                            "預估輸出大小" to Formatters.bytes(bytes),
+                            "目前可用空間" to Formatters.bytes(free),
+                            "輸出後預估剩餘" to if (free == null) "無法確認剩餘空間" else Formatters.bytes(free - bytes)
+                        ),
+                        warning = when {
+                            valid.size < 2 -> "至少需要兩部符合條件的影片。"
+                            formatIssue != null -> formatIssue
+                            !canFit -> "儲存空間不足，無法開始合併。"
+                            free == null -> "無法確認剩餘空間，開始前會再詢問是否繼續。"
+                            else -> null
                         }
-                        if (clip.customEligible && clip.displaySize.portrait) {
-                            PortraitControls(clip) { viewModel.setCustomTurn(clip.uri, it) }
+                    )
+                }
+                item(key = "start") {
+                    Button(
+                        onClick = { onStart(fileName) },
+                        enabled = valid.size >= 2 && formatIssue == null && canFit && !runState.isRunning && !isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.PlayArrow, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("開始自訂合併")
+                    }
+                }
+                if (runState.finished && runState.mode == MergeMode.CUSTOM) {
+                    item(key = "results") { RunResultsCard(runState) }
+                }
+                if (issues.isNotEmpty()) {
+                    item(key = "issues") {
+                        Text("不符合條件的檔案會在開始時略過：${issues.size} 筆", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (clips.isEmpty()) {
+                    item { EmptyState("自訂清單目前是空的", "請加入至少兩部含音訊的 MP4。旋轉後的解析度、FPS 與影音格式須相容。") }
+                } else {
+                    val ordered = reorder.ordered(null, clips)
+                    val open: (Int) -> Unit = { preview = PreviewQueue(clips, it) }
+                    if (grid) {
+                        galleryRows(ordered, null, layout, reorder, open = open, remove = viewModel::removeCustomClip)
+                    } else {
+                        itemsIndexed(ordered, key = { i, _ -> "custom-$i" }) { index, clip ->
+                            Card(onClick = { open(index) },
+                                modifier = reorder.cell(null, index, clip, false, Modifier.fillMaxWidth()),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${index + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(clip.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                        Text("${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: "時間未知"}　${clip.outputSize.width} × ${clip.outputSize.height}　${clip.frameRate ?: "未知"} FPS　${Formatters.duration(clip.durationUs / 1000L)}　${Formatters.bytes(clip.sizeBytes)}",
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (clip.turn != Turn.NONE) Text(clip.turn.label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                        if (clip.issue != null) Text(clip.issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    IconButton(onClick = { viewModel.removeCustomClip(index) }) {
+                                        Icon(Icons.Default.Delete, contentDescription = "移除", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                                if (clip.customEligible && clip.displaySize.portrait) {
+                                    PortraitControls(clip) { viewModel.setCustomTurn(clip.uri, it) }
+                                }
+                            }
                         }
                     }
                 }
@@ -1155,12 +1216,8 @@ private fun CustomScreen(
 @Composable
 private fun SettingsScreen(
     viewModel: MainViewModel,
-    sourceUri: Uri?,
-    sourceAccessible: Boolean,
     soundEnabled: Boolean,
     vibrationEnabled: Boolean,
-    pendingOutputs: List<PendingOutput>,
-    onPickSource: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var storageStats by remember { mutableStateOf<MainViewModel.AppStorageStats?>(null) }
@@ -1168,34 +1225,13 @@ private fun SettingsScreen(
     LaunchedEffect(Unit) {
         storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() }
     }
-    var showSingleDelete by remember { mutableStateOf<PendingOutput?>(null) }
-    var showDeleteAll by remember { mutableStateOf(false) }
-    var showAccessDetails by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("設定", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        ScreenHeading("設定", Icons.Default.Settings)
         SettingsCard("App 資訊") {
             SettingsValueRow("App 名稱", "影片合併器")
             SettingsValueRow("App 版本", BuildConfig.VERSION_NAME)
             SettingsValueRow("Android 版本", "${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）")
-        }
-        SettingsCard("存取狀態") {
-            SettingsValueRow("來源資料夾", if (sourceUri == null) "尚未設定" else if (sourceAccessible) "可以存取" else "無法存取")
-            SettingsValueRow(
-                "輸出存取",
-                if (viewModel.outputFolderAccessible()) "MediaStore 可查詢；輸出路徑 Movies/VideoMerger" else "無法確認 MediaStore 存取"
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { viewModel.recheckSourceFolder() }) { Text("重新檢查來源資料夾") }
-                OutlinedButton(onClick = onPickSource) { Text("重新選擇來源資料夾") }
-                OutlinedButton(onClick = { showAccessDetails = !showAccessDetails }) { Text("存取資訊") }
-            }
-            if (showAccessDetails) {
-                Text(
-                    "來源使用 Android 系統資料夾選擇器授予的持續讀取權限。輸出使用 MediaStore 寫入平板內部 Movies/VideoMerger。App 不要求廣泛儲存空間權限。",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
         }
         SettingsCard("外觀") {
             val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
@@ -1238,61 +1274,32 @@ private fun SettingsScreen(
                 scope.launch { storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() } }
             }) { Text("重新計算") }
         }
-        SettingsCard("暫存及疑似未完成檔案") {
-            Text("目前 ${pendingOutputs.size} 個項目。未完成輸出不會自動刪除。", style = MaterialTheme.typography.bodySmall)
-            if (pendingOutputs.isEmpty()) {
-                Text("目前沒有需要管理的暫存或疑似未完成檔案。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                OutlinedButton(onClick = { showDeleteAll = true }) { Text("全選刪除") }
-                pendingOutputs.forEach { item ->
-                    Divider()
-                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Text(item.displayName, fontWeight = FontWeight.Medium)
-                        Text("${Formatters.bytes(item.sizeBytes)}　${formatTimestamp(item.createdAtEpochMs)}", style = MaterialTheme.typography.bodySmall)
-                        Text(item.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                            TextButton(onClick = { showSingleDelete = item }, enabled = !item.inUse) {
-                                Text(if (item.inUse) "正在使用中" else "刪除此檔案")
-                            }
-                        }
-                    }
-                }
+        SettingsCard("縮圖快取管理") {
+            val cache = viewModel.thumbnails
+            var stats by remember { mutableStateOf<com.videomerger.tablet.media.ThumbnailCache.Stats?>(null) }
+            var clearing by remember { mutableStateOf(false) }
+            LaunchedEffect(cache) { stats = cache.stats() }
+            stats?.let {
+                SettingsValueRow("記憶體快取", "${Formatters.bytes(it.ram)} / ${Formatters.bytes(it.ramLimit)}")
+                SettingsValueRow("本機縮圖快取", "${Formatters.bytes(it.disk)} / ${Formatters.bytes(it.diskLimit)}")
+                SettingsValueRow("已快取縮圖", "${it.count} 張")
             }
+            Text("結束 App 時清除縮圖，若遭系統中止會在下次開啟時清除。保留掃描資訊與原始影片。",
+                style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !clearing && stats != null, onClick = {
+                clearing = true
+                scope.launch {
+                    try {
+                        cache.clear()
+                        stats = cache.stats()
+                        storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() }
+                    } finally { clearing = false }
+                }
+            }) { Text(if (clearing) "清除中…" else "立即清除縮圖快取") }
         }
         Text("提示：解除安裝或更新 App 不會由本程式主動刪除已完成輸出影片。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
-    showSingleDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { showSingleDelete = null },
-            title = { Text("刪除疑似未完成檔案？") },
-            text = { Text("確定刪除「${item.displayName}」？此動作無法復原。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val success = viewModel.deletePending(item.uri)
-                    viewModel.showMessage(if (success) "已刪除檔案" else "刪除失敗，請稍後再試")
-                    showSingleDelete = null
-                }) { Text("確認刪除") }
-            },
-            dismissButton = { TextButton(onClick = { showSingleDelete = null }) { Text("取消") } }
-        )
-    }
-    if (showDeleteAll) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAll = false },
-            title = { Text("刪除全部管理項目？") },
-            text = { Text("將刪除 ${pendingOutputs.count { !it.inUse }} 個未使用中的暫存或疑似未完成檔案。正在使用中的檔案會保留；已完成影片不在此清單中。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val failed = pendingOutputs.filterNot { it.inUse }.count { !viewModel.deletePending(it.uri) }
-                    viewModel.refreshPendingOutputs()
-                    viewModel.showMessage(if (failed == 0) "已完成刪除" else "有 $failed 個項目刪除失敗")
-                    showDeleteAll = false
-                }) { Text("全部刪除") }
-            },
-            dismissButton = { TextButton(onClick = { showDeleteAll = false }) { Text("取消") } }
-        )
-    }
 }
 
 @Composable
@@ -1465,7 +1472,7 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.primary
             )
             content()
         }
@@ -1484,7 +1491,7 @@ private fun SettingsValueRow(label: String, value: String) {
 
 @Composable
 private fun MetricCard(label: String, value: String, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
+    AppCard(modifier, MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1516,10 +1523,6 @@ private fun EmptyState(title: String, description: String) {
     }
 }
 
-private fun formatTimestamp(value: Long): String = runCatching {
-    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.TAIWAN)
-        .format(Instant.ofEpochMilli(value).atZone(ZoneId.systemDefault()))
-}.getOrDefault("時間未知")
 
 
 /** ACTION_OPEN_DOCUMENT with a best-effort initial location at the shared internal-storage root. */
@@ -1527,6 +1530,7 @@ private class OpenMultipleVideoDocuments : ActivityResultContract<String, List<U
     override fun createIntent(context: Context, input: String): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
         addCategory(Intent.CATEGORY_OPENABLE)
         type = input
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/mp4"))
         putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         if (Build.VERSION.SDK_INT >= 26) {
             putExtra(
@@ -1557,6 +1561,9 @@ private fun AppCard(
 ) {
     Card(
         modifier = modifier,
+        shape = Rounded(20.dp),
+        border = Stroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         ),
@@ -1580,5 +1587,15 @@ private fun FeedbackCountMenu(count: Int, unit: String, onSelect: (Int) -> Unit)
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ScreenHeading(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = Rounded(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+            Icon(icon, null, Modifier.padding(10.dp).size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
 }

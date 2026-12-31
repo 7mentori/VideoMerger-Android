@@ -22,7 +22,7 @@ data class VideoClip(
     val sourceRotation: Int = 0,
     val turn: Turn = Turn.NONE
 ) {
-    val customEligible get() = issue == null && isReadable && hasVideo && hasAudio && displaySize.is4K
+    val customEligible get() = issue == null && isReadable && hasVideo && hasAudio && displaySize.isValid
     val displaySize get() = FrameSize(width, height).rotate(sourceRotation)
     val outputSize get() = displaySize.rotate(turn.clockwise)
 }
@@ -43,6 +43,17 @@ data class DailyGroup(
 ) {
     val validCount: Int get() = clips.size
     val estimatedBytes: Long get() = clips.sumOf { it.sizeBytes.coerceAtLeast(0L) }
+}
+
+enum class DateOrder {
+    NEWEST_FIRST, OLDEST_FIRST;
+
+    fun reversed() = if (this == NEWEST_FIRST) OLDEST_FIRST else NEWEST_FIRST
+
+    fun arrange(groups: List<DailyGroup>): List<DailyGroup> = when (this) {
+        NEWEST_FIRST -> groups.sortedByDescending { it.date }
+        OLDEST_FIRST -> groups.sortedBy { it.date }
+    }
 }
 
 data class DailyAnalysis(

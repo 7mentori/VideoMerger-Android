@@ -26,6 +26,9 @@ keystore.properties
 # Project backup archives
 *.zip
 
+# Local chat attachments
+/.codex-attachments/
+
 # OS generated
 .DS_Store
 Thumbs.db

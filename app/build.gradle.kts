@@ -35,8 +35,8 @@ android {
         applicationId = "com.videomerger.tablet"
         minSdk = 31
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -78,6 +78,7 @@ android {
 
 dependencies {
     implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-effect:1.5.1")
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
 

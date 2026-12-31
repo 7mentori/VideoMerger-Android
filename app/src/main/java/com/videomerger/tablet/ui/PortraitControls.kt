@@ -1,7 +1,7 @@
 package com.videomerger.tablet.ui
 
 import android.graphics.Bitmap
-import android.media.MediaMetadataRetriever
+import com.videomerger.tablet.media.ThumbnailCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -10,35 +10,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.videomerger.tablet.model.Turn
 import com.videomerger.tablet.model.VideoClip
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.CancellationException
 
-private val previewSlots = Semaphore(2)
+internal val LocalThumbnails = staticCompositionLocalOf<ThumbnailCache> { error("Missing thumbnail cache") }
+
+@Composable
+internal fun rememberFrame(clip: VideoClip): Result<Bitmap>? {
+    val cache = LocalThumbnails.current
+    return key(clip.uri, clip.sizeBytes, clip.durationUs) {
+        val preview by produceState(cache.peek(clip)?.let { Result.success(it) }) {
+            if (value == null) value = try {
+                Result.success(cache.load(clip))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+        preview
+    }
+}
 
 @Composable
 internal fun PortraitControls(clip: VideoClip, onTurn: (Turn) -> Unit) = key(clip.uri) {
-    val context = LocalContext.current
-    val preview by produceState<Result<Bitmap>?>(null, clip.uri) {
-        value = previewSlots.withPermit {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    MediaMetadataRetriever().use {
-                        it.setDataSource(context, clip.uri)
-                        requireNotNull(it.getScaledFrameAtTime(
-                            minOf(1_000_000L, clip.durationUs / 2),
-                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 480, 480
-                        ))
-                    }
-                }
-            }
-        }
-    }
+    val preview = rememberFrame(clip)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
             val bitmap = preview?.getOrNull()
@@ -46,7 +44,7 @@ internal fun PortraitControls(clip: VideoClip, onTurn: (Turn) -> Unit) = key(cli
                 Image(bitmap.asImageBitmap(), "影片方向預覽",
                     Modifier.fillMaxSize().rotate(clip.turn.clockwise.toFloat()))
             } else {
-                Text(if (preview == null) "載入預覽中…" else "無法取得預覽")
+                Text(if (preview == null) "讀取中" else "無法取得預覽")
             }
         }
         Column(Modifier.padding(start = 12.dp)) {

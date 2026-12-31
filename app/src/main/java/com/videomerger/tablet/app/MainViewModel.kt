@@ -9,12 +9,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.core.content.ContextCompat
 import com.videomerger.tablet.media.VideoInspector
+import com.videomerger.tablet.media.ThumbnailCache
+import com.videomerger.tablet.model.isMp4Name
+import com.videomerger.tablet.model.moving
+import com.videomerger.tablet.model.shootingOrder
 import com.videomerger.tablet.media.VideoNameParser
+import com.videomerger.tablet.media.mergeIssue
 import com.videomerger.tablet.model.DailyAnalysis
+import com.videomerger.tablet.model.DateOrder
 import com.videomerger.tablet.model.MergeJob
 import com.videomerger.tablet.model.MergeMode
 import com.videomerger.tablet.model.MergeRequest
-import com.videomerger.tablet.model.PendingOutput
 import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.model.Turn
 import com.videomerger.tablet.model.FrameSize
@@ -35,6 +40,12 @@ import java.util.Locale
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application
+    internal val thumbnails = ThumbnailCache(application)
+
+    override fun onCleared() {
+        thumbnails.close()
+        super.onCleared()
+    }
     private val preferences = AppPreferences(application)
     private val sourceRepository = SafSourceRepository(application)
     private val outputRepository = MediaStoreOutputRepository(application)
@@ -47,6 +58,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val sourceAccessible = _sourceAccessible.asStateFlow()
     private val _analysis = MutableStateFlow<DailyAnalysis?>(null)
     val analysis = _analysis.asStateFlow()
+    private val _dateOrder = MutableStateFlow(DateOrder.NEWEST_FIRST)
+    val dateOrder = _dateOrder.asStateFlow()
+
+    fun toggleDateOrder() {
+        _dateOrder.value = _dateOrder.value.reversed()
+    }
+
     private val _isAnalyzing = MutableStateFlow(false)
     val isAnalyzing = _isAnalyzing.asStateFlow()
 	private val _scanProgressPercent = MutableStateFlow<Int?>(null)
@@ -69,15 +87,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val soundEnabled = _soundEnabled.asStateFlow()
     private val _vibrationEnabled = MutableStateFlow(preferences.vibrationEnabled)
     val vibrationEnabled = _vibrationEnabled.asStateFlow()
-    private val _pendingOutputs = MutableStateFlow<List<PendingOutput>>(emptyList())
-    val pendingOutputs = _pendingOutputs.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
     private val _isBusy = MutableStateFlow(false)
     val isBusy = _isBusy.asStateFlow()
 
     init {
-        refreshPendingOutputs()
+        viewModelScope.launch(Dispatchers.IO) { outputRepository.reconcilePendingOutputs() }
         preferences.sourceTreeUri?.let { uri ->
             viewModelScope.launch(Dispatchers.IO) {
                 _sourceAccessible.value = sourceRepository.canReadTree(uri)
@@ -86,6 +102,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSourceFolder(uri: Uri) {
+        _isBusy.value = true
         viewModelScope.launch(Dispatchers.IO) {
             val permissionPersisted = try {
                 app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -95,6 +112,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val readable = permissionPersisted && sourceRepository.canReadTree(uri)
             withContext(Dispatchers.Main) {
+                _isBusy.value = false
                 if (!permissionPersisted) {
                     _message.value = "系統檔案選擇器未提供持續讀取授權，無法安全保存來源資料夾。請重新選擇資料夾。"
                     return@withContext
@@ -268,35 +286,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isBusy.value = true
             val additions = withContext(Dispatchers.IO) {
-                uris.mapNotNull { uri ->
+                uris.distinct().mapNotNull { uri ->
                     try {
+                        val (name, size) = queryDocumentDetails(uri)
+                        if (!name.isMp4Name() || _customClips.value.any { it.uri == uri }) return@mapNotNull null
                         val permissionPersisted = try {
                             app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             true
                         } catch (_: SecurityException) {
                             false
                         }
-                        val (name, size) = queryDocumentDetails(uri)
-                        if (_customClips.value.any { it.uri == uri }) return@mapNotNull null
                         val parsed = VideoNameParser.parse(name)
                         if (!permissionPersisted) {
                             VideoClip(uri, name, size, parsed, issue = "系統未提供持續讀取權限，請重新選取此檔案")
-                        } else if (!name.endsWith(".mp4", true)) {
-                            VideoClip(uri, name, size, parsed, issue = "非 MP4 檔案")
                         } else {
                             val inspection = VideoInspector.inspect(app, uri)
                             val issue = when {
                                 !inspection.isReadable -> inspection.error ?: "檔案無法讀取"
                                 !inspection.hasAudio -> "無音訊軌道"
-                                !FrameSize(inspection.width, inspection.height).is4K ->
-                                    "需要 3840 × 2160 或 2160 × 3840 的 4K 影片"
+                                !FrameSize(inspection.width, inspection.height).isValid -> "無法判讀影片解析度"
                                 else -> null
                             }
                             VideoInspector.toClip(uri, name, size, parsed, inspection).copy(issue = issue)
                         }
                     } catch (error: Exception) {
                         val (name, size) = runCatching { queryDocumentDetails(uri) }
-                            .getOrDefault("未命名影片.mp4" to 0L)
+                            .getOrNull() ?: return@mapNotNull null
+                        if (!name.isMp4Name()) return@mapNotNull null
                         VideoClip(uri, name, size, VideoNameParser.parse(name), issue = "檔案無法存取：${error.message ?: "未知原因"}")
                     }
                 }
@@ -310,18 +326,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setCustomTurn(uri: Uri, turn: Turn) {
         _customClips.value = _customClips.value.map { clip ->
-            if (clip.uri == uri && clip.customEligible && clip.displaySize.portrait) {
+            if (clip.uri == uri && clip.customEligible) {
                 clip.copy(turn = turn)
             } else clip
         }
     }
 
-    fun moveCustomClip(from: Int, to: Int) {
-        val current = _customClips.value.toMutableList()
-        if (from !in current.indices || to !in current.indices || from == to) return
-        val item = current.removeAt(from)
-        current.add(to, item)
-        _customClips.value = current
+    fun moveClip(date: String?, from: Int, to: Int) {
+        if (date == null) {
+            _customClips.value = _customClips.value.moving(from, to)
+        } else {
+            editDay(date) { it.moving(from, to) }
+        }
+    }
+
+    fun restoreOrder(date: String) = editDay(date) { it.sortedWith(shootingOrder) }
+
+    private fun editDay(date: String, edit: (List<VideoClip>) -> List<VideoClip>) {
+        val analysis = _analysis.value ?: return
+        _analysis.value = analysis.copy(groups = analysis.groups.map {
+            if (it.date.toString() == date) it.copy(clips = edit(it.clips)) else it
+        })
+    }
+
+    fun applyPreview(date: String?, turns: Map<Uri, Turn>, selection: Map<Uri, Boolean>, removed: Set<Uri>) {
+        fun update(clip: VideoClip) = turns[clip.uri]?.let { clip.copy(turn = it) } ?: clip
+        if (date == null) {
+            _customClips.value = _customClips.value.filterNot { it.uri in removed }.map(::update)
+            _customIssues.value = _customClips.value.filter { it.issue != null }.map { "${it.displayName}：${it.issue}" }
+        } else {
+            editDay(date) { clips -> clips.map(::update) }
+            val selected = _selectedClipUris.value.toMutableSet()
+            selection.forEach { (uri, include) ->
+                if (include) selected.add(uri.toString()) else selected.remove(uri.toString())
+            }
+            _selectedClipUris.value = selected
+            updateSelectedDates()
+        }
     }
 
     fun removeCustomClip(index: Int) {
@@ -341,7 +382,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val analysis = _analysis.value ?: return
         _analysis.value = analysis.copy(groups = analysis.groups.map { group ->
             group.copy(clips = group.clips.map {
-                if (it.uri == uri && it.displaySize.portrait) it.copy(turn = turn) else it
+                if (it.uri == uri) it.copy(turn = turn) else it
             })
         })
     }
@@ -370,10 +411,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startCustomMerge(customFileName: String, allowUnknownSpace: Boolean = false): StartResult {
         if (MergeRuntime.state.value.isRunning) return StartResult.Error("目前已有合併工作正在執行")
         val valid = _customClips.value.filter { it.customEligible }
-        if (valid.map { it.outputSize }.distinct().size > 1) {
-            return StartResult.Error("請先為直式影片選擇旋轉方向，讓所有影片方向一致。")
-        }
         if (valid.size < 2) return StartResult.Error("有效影片不足兩部，請檢查自訂合併清單")
+        valid.mergeIssue()?.let { return StartResult.Error(it) }
         val cleaned = customFileName.trim().ifBlank {
             "VideoMerger_Custom_Merge_${DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT).format(LocalDateTime.now())}"
         }
@@ -443,25 +482,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun outputFolderAccessible(): Boolean = outputRepository.outputFolderAccessible()
 
-    fun refreshPendingOutputs() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val items = outputRepository.reconcilePendingOutputs()
-            _pendingOutputs.value = items.map { item ->
-                val active = item.uri == MergeRuntime.activeOutputUri
-                item.copy(
-                    inUse = active,
-                    reason = if (active) "目前工作正在寫入" else "疑似未完成：上次輸出未正常發布"
-                )
-            }
-        }
-    }
-
-    fun deletePending(uri: Uri): Boolean {
-        if (uri == MergeRuntime.activeOutputUri) return false
-        val success = outputRepository.deletePending(uri)
-        refreshPendingOutputs()
-        return success
-    }
 
     fun appStorageStats(): AppStorageStats {
         val appInfo = app.applicationInfo
@@ -485,7 +505,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun showMessage(message: String) { _message.value = message }
 
     private fun queryDocumentDetails(uri: Uri): Pair<String, Long> {
-        var name = "未命名影片.mp4"
+        var name = uri.lastPathSegment.orEmpty()
         var size = 0L
         app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {

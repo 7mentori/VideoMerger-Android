@@ -1,7 +1,9 @@
 <resources>
     <style name="Theme.VideoMerger" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#315F9B</item>
+        <item name="android:colorAccent">#155CE0</item>
+        <item name="android:windowSplashScreenBackground">#EFF6FF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">#F7F8FA</item>
         <item name="android:navigationBarColor">#F7F8FA</item>

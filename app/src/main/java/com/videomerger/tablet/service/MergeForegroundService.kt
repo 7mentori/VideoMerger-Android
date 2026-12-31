@@ -119,7 +119,7 @@ class MergeForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setSmallIcon(R.drawable.ic_merge_status)
             .setContentTitle(localized(R.string.merging))
             .setContentText(text)
             .setOngoing(true)

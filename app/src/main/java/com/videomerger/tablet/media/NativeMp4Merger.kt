@@ -1,6 +1,9 @@
 
 package com.videomerger.tablet.media
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -24,7 +27,7 @@ class NativeMp4Merger(private val context: Context) {
         val skippedBeforeWrite: List<Pair<String, String>>
     )
 
-    class MergeStoppedException : Exception("使用者停止合併")
+    class MergeStoppedException : Exception(localized(R.string.merge_stopped))
 
     class MergeEngineException(
         message: String,
@@ -47,7 +50,7 @@ class NativeMp4Merger(private val context: Context) {
     ): MergeStats {
 
         if (clips.size < 2) {
-            throw MergeEngineException("有效影片不足兩部，無法合併")
+            throw MergeEngineException(localized(R.string.need_two))
         }
 
         var muxer: MediaMuxer? = null
@@ -71,32 +74,32 @@ class NativeMp4Merger(private val context: Context) {
                     }
                 } catch (error: Exception) {
                     throw MergeEngineException(
-                        "${clip.displayName}：來源影片無法讀取，整批取消輸出。",
+                        localized(R.string.source_read_error, clip.displayName),
                         error
                     )
                 }
 
                 val tracks = findTracks(extractor)
                     ?: throw MergeEngineException(
-                        "${clip.displayName}：缺少影片或音訊軌道，整批取消輸出。"
+                        localized(R.string.missing_track_error, clip.displayName)
                     )
 
                 val inspection = VideoInspector.inspect(context, clip.uri)
 
                 if (!inspection.isReadable || !inspection.hasAudio) {
                     throw MergeEngineException(
-                        "${clip.displayName}：${inspection.error ?: "缺少有效影片或音訊軌道"}"
+                        "${clip.displayName}：${inspection.error ?: localized(R.string.invalid_track)}"
                     )
                 }
 
                 val signature = inspection.formatSignature
                     ?: throw MergeEngineException(
-                        "影片來源存在多種格式，無法輸出"
+                        localized(R.string.mixed_formats)
                     )
 
                 if (inspection.frameRate == null) {
                     throw MergeEngineException(
-                        "影片來源存在多種格式，無法輸出"
+                        localized(R.string.mixed_formats)
                     )
                 }
 
@@ -105,7 +108,7 @@ class NativeMp4Merger(private val context: Context) {
                     referenceTracks = tracks
                 } else if (signature != referenceSignature) {
                     throw MergeEngineException(
-                        "影片來源存在多種格式，無法輸出"
+                        localized(R.string.mixed_formats)
                     )
                 }
             }
@@ -113,7 +116,7 @@ class NativeMp4Merger(private val context: Context) {
             if (shouldStop()) throw MergeStoppedException()
 
             val templateTracks = referenceTracks
-                ?: throw MergeEngineException("沒有可供封裝的有效來源影片。")
+                ?: throw MergeEngineException(localized(R.string.no_mux_inputs))
 
             // 第二階段：所有來源格式確認一致後，才建立輸出封裝器。
             val activeMuxer = MediaMuxer(
@@ -161,7 +164,7 @@ class NativeMp4Merger(private val context: Context) {
                 val currentExtractor = extractors[clipIndex]
                 val tracks = findTracks(currentExtractor)
                     ?: throw MergeEngineException(
-                        "${clip.displayName}：來源軌道在預檢後發生變化。"
+                        localized(R.string.track_changed, clip.displayName)
                     )
 
                 val startUs = firstSelectedPresentationTime(currentExtractor)
@@ -208,7 +211,7 @@ class NativeMp4Merger(private val context: Context) {
 
                         if (declaredSampleSize > MAX_BUFFER_BYTES) {
                             throw MergeEngineException(
-                                "${clip.displayName} 的單一影音樣本超過 64 MB 安全緩衝區上限"
+                                localized(R.string.sample_limit, clip.displayName)
                             )
                         }
 
@@ -225,7 +228,7 @@ class NativeMp4Merger(private val context: Context) {
 
                         if (size > buffer.capacity()) {
                             throw MergeEngineException(
-                                "${clip.displayName} 的單一影音樣本超過緩衝區上限"
+                                localized(R.string.sample_oversize, clip.displayName)
                             )
                         }
 
@@ -237,7 +240,7 @@ class NativeMp4Merger(private val context: Context) {
 
                         if (previousPts != null && outputPts < previousPts) {
                             throw MergeEngineException(
-                                "${clip.displayName} 的時間戳順序倒退，MediaMuxer 無法安全封裝。"
+                                localized(R.string.timestamp_error, clip.displayName)
                             )
                         }
 
@@ -287,7 +290,7 @@ class NativeMp4Merger(private val context: Context) {
                     audioSamplesFromThisClip == 0L
                 ) {
                     throw MergeEngineException(
-                        "${clip.displayName}：未能完整讀取影片與音訊樣本，整批輸出失敗。"
+                        localized(R.string.incomplete_samples, clip.displayName)
                     )
                 }
 
@@ -307,7 +310,7 @@ class NativeMp4Merger(private val context: Context) {
 
             if (writtenInputs != clips.size) {
                 throw MergeEngineException(
-                    "實際成功讀取的影片數量與來源數量不一致，輸出不予發布。"
+                    localized(R.string.count_mismatch)
                 )
             }
 
@@ -352,7 +355,7 @@ class NativeMp4Merger(private val context: Context) {
             extractor.setDataSource(context, uri, null)
 
             val tracks = findTracks(extractor)
-                ?: throw IllegalStateException("缺少影片或音訊軌道")
+                ?: throw IllegalStateException(localized(R.string.missing_track))
 
             extractor.selectTrack(tracks.videoIndex)
             extractor.selectTrack(tracks.audioIndex)

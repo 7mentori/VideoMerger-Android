@@ -1,5 +1,8 @@
 package com.videomerger.tablet.app
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import android.os.Looper
 import android.media.AudioManager
@@ -30,7 +33,7 @@ internal object CompletionFeedback {
         val stream = AudioManager.STREAM_MUSIC
         val audio = context.getSystemService(AudioManager::class.java)
         if (audio.isStreamMute(stream) || audio.getStreamVolume(stream) == 0) {
-            return "媒體音量已靜音，請調高媒體音量後再試。"
+            return localized(R.string.media_muted)
         }
         val tone = ToneGenerator(stream, 90)
         try {
@@ -43,17 +46,17 @@ internal object CompletionFeedback {
         null
     }.getOrElse {
         Log.w("CompletionFeedback", "Sound playback failed", it)
-        "無法播放提示音，請檢查音訊輸出設定。"
+        localized(R.string.sound_error)
     }
 
     fun vibrate(context: Context, count: Int): String? = runCatching {
         val vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
-        if (!vibrator.hasVibrator()) return "此裝置不支援震動。"
+        if (!vibrator.hasVibrator()) return localized(R.string.no_vibrator)
         val effect = VibrationEffect.createOneShot(300L, VibrationEffect.DEFAULT_AMPLITUDE)
         play(vibrationToken, count, 550L) { vibrator.vibrate(effect) }
         null
     }.getOrElse {
         Log.w("CompletionFeedback", "Vibration failed", it)
-        "無法啟動震動，請檢查裝置設定。"
+        localized(R.string.vibration_error)
     }
 }

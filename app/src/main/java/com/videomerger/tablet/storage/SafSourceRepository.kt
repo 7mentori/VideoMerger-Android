@@ -1,5 +1,8 @@
 package com.videomerger.tablet.storage
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -26,7 +29,7 @@ class SafSourceRepository(private val context: Context) {
             Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED
         )
         val cursor = context.contentResolver.query(children, columns, null, null, null)
-            ?: throw IllegalStateException("無法取得來源資料夾清單")
+            ?: throw IllegalStateException(localized(R.string.list_failed))
         return cursor.use {
             val id = it.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)
             val name = it.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME)

@@ -1,5 +1,8 @@
 package com.videomerger.tablet.util
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import java.text.DecimalFormat
 import java.time.Duration
 import java.time.LocalDate
@@ -11,7 +14,7 @@ object Formatters {
     private val sizeFormat = DecimalFormat("#,##0.##")
 
     fun bytes(value: Long?): String {
-        if (value == null || value < 0L) return "無法取得"
+        if (value == null || value < 0L) return localized(R.string.unavailable)
         if (value < 1024L) return "$value B"
         val units = arrayOf("KB", "MB", "GB", "TB")
         var amount = value.toDouble()

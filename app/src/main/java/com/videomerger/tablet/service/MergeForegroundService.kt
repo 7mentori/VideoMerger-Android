@@ -1,5 +1,7 @@
 package com.videomerger.tablet.service
 
+import com.videomerger.tablet.localized
+
 import android.app.Notification
 import android.app.NotificationChannel
 import com.videomerger.tablet.app.CompletionFeedback
@@ -20,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MergeForegroundService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerStarted = AtomicBoolean(false)
-    private var currentNotificationText = "影片合併中"
+    private var currentNotificationText = localized(R.string.merging)
 
     override fun onCreate() {
         super.onCreate()
@@ -93,10 +95,10 @@ class MergeForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.notification_channel_name),
+                localized(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = getString(R.string.notification_channel_description)
+                description = localized(R.string.notification_channel_description)
                 setShowBadge(false)
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -118,12 +120,12 @@ class MergeForegroundService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("影片合併中")
+            .setContentTitle(localized(R.string.merging))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_media_pause, "停止", stopIntent)
+            .addAction(android.R.drawable.ic_media_pause, localized(R.string.stop), stopIntent)
             .build()
     }
 

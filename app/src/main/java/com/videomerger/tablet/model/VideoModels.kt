@@ -1,6 +1,9 @@
 
 package com.videomerger.tablet.model
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.net.Uri
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -30,7 +33,8 @@ data class VideoClip(
 data class ScanIssue(
     val name: String,
     val reason: String,
-    val uri: Uri? = null
+    val uri: Uri? = null,
+    val isDayIssue: Boolean = false
 )
 
 data class DailyGroup(
@@ -91,7 +95,7 @@ data class MergeItemResult(
 data class RunUiState(
     val isRunning: Boolean = false,
     val mode: MergeMode? = null,
-    val status: String = "待命",
+    val status: String = localized(R.string.idle),
     val progressPercent: Int? = null,
     val currentLabel: String = "",
     val currentFile: String = "",

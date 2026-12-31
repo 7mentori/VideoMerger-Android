@@ -1,11 +1,109 @@
-# Android 平板版「影片合併器」
+# 影片合併器 · Video Merger · 视频合并器 · 動画結合
+
+[繁體中文](#zh-hant) · [简体中文](#zh-hans) · [English](#english) · [日本語](#japanese)
+
+**Android 12+ · v1.0.5 · versionCode 6**<br>
+[下載 APK · 下载 APK · Download APK · APK をダウンロード](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk) · [GitHub Release](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)
+
+<a id="zh-hant"></a>
+
+## 繁體中文
+
+在 Android 手機或平板上將相機的 MP4 依拍攝日期合併，或自行挑選片段、調整順序。影片在裝置上處理，原始檔案保持不變。
+
+**設定 → 語言** 可選繁體中文、簡體中文、英文或日文。預設跟隨系統，未支援的語言使用英文。Android 13 以上也可從系統的應用程式語言設定切換。更新正式版會保留偏好設定和既有的來源資料夾授權。
+
+1. **每日合併**　在「總覽」選擇來源資料夾，確認存取狀態後按「開始分析」。只掃描該層的 MP4，支援 `VID_20261107_123456_001.mp4` 和 `VID_20261107_123456_00_001.mp4`。最新日期預設在前，按日期清單右側按鈕即可反轉順序。
+2. **自訂合併**　用「加入影片」選取 MP4，輸入輸出檔名，無須加副檔名。可使用其他檔名和非 4K 的影片。
+3. **預覽與排序**　切換清單或縮圖，點影片可播放、拖動進度條或跳轉 5 秒。紅框與驚嘆號提示直式影片，請確認方向，選擇左轉 90°、右轉 90° 或旋轉 180° 後按「套用」。長按拖曳可改變合併順序。
+4. **輸出**　每組至少須有兩部含音訊的影片，旋轉後的解析度和 FPS 必須相同。未旋轉時直接封裝相容的影音軌。旋轉會重新編碼整組影像，請預留暫存空間，音訊格式仍須相容。成品存放在 `Movies/VideoMerger/`，重名時自動加序號。
+
+請保持記憶卡連線並讓 App 留在前景。設定頁可清除縮圖快取，也可分別設定完成提示音與震動各 1 到 10 次。詳見[建置與技術說明](#development)。
+
+<a id="zh-hans"></a>
+
+## 简体中文
+
+在 Android 手机或平板上按拍摄日期合并相机 MP4，也可以自己选择视频并排序。所有处理均在本机完成，原文件保持不变。
+
+在**设置 → 语言**中选择简体中文、繁体中文、英语或日语。默认跟随系统，其他语言默认使用英语。Android 13 及以上也可从系统的应用语言设置中切换。更新正式版会保留偏好设置和源文件夹授权。
+
+1. **每日合并**　在“总览”中选择源文件夹，确认访问状态后点击“开始扫描”。只扫描该目录第一层的 MP4，支持 `VID_20261107_123456_001.mp4` 和 `VID_20261107_123456_00_001.mp4`。日期列表默认最新在前，点击右侧按钮可反向排序。未变化的视频会复用扫描信息，合并前会重新检查。
+2. **自定义合并**　点击“添加视频”选择 MP4，输入不含扩展名的输出文件名。支持其他文件名和非 4K 视频。
+3. **预览和排序**　可切换列表和缩略图。点击视频可播放、拖动进度条或前后跳转 5 秒。红框和感叹号提示竖屏视频。确认方向后选择左转 90°、右转 90° 或旋转 180°，点击“应用”。长按拖动可调整顺序。
+4. **输出**　每组至少需要两个含音频的视频，旋转后的分辨率和帧率必须相同。未旋转时直接封装兼容的音视频轨。旋转会重新编码整组视频，需要额外临时空间，音频格式仍须兼容。成品保存在 `Movies/VideoMerger/`，同名时自动添加序号。
+
+合并期间请保持存储卡连接并让应用在前台运行。设置中可以清除缩略图缓存，提示音和振动可分别设置 1 到 10 次。中断的文件不会作为成品发布。
+
+**构建**　安装 JDK 17 以上版本、Android SDK 37 和 Gradle。本版使用 Gradle 9.7.0。运行[构建命令](#commands)执行测试并生成 APK。正式版的签名信息请保存在用户级 Gradle 配置中，不要提交密钥或密码。
+
+<a id="english"></a>
+
+## English
+
+Merge camera MP4 clips by recording date on an Android phone or tablet, or choose individual clips and arrange them yourself. Processing stays on the device and leaves the originals untouched.
+
+Open **Settings → Language** to select English, Traditional Chinese, Simplified Chinese or Japanese. The app follows the system by default and falls back to English. Android 13 and later also support switching from system app language settings. Updating the release build keeps your preferences and existing folder permission.
+
+1. **Daily** — In Overview, choose a source folder, check access and tap Scan. Only top-level MP4 files are scanned. Both `VID_20261107_123456_001.mp4` and `VID_20261107_123456_00_001.mp4` are supported. Dates appear newest first. Tap the sort button to reverse them. Metadata for unchanged videos is reused and checked again before merging.
+2. **Custom** — Tap Add videos and enter an output name without the extension. Other filenames and resolutions below 4K are supported.
+3. **Preview and reorder** — Switch between List and Grid. Tap a clip to play, seek or skip five seconds. A red border and an exclamation mark flag portrait footage. Choose left 90°, right 90° or 180° and tap Apply. Hold and drag a clip to change its position.
+4. **Export** — Each output needs at least two clips with audio, matching frame rates and matching resolutions after rotation. Compatible tracks are copied directly when no rotation is selected. Rotation re-encodes every selected video in the group and requires temporary space. Audio formats must still match. Find finished files in `Movies/VideoMerger/`. A numeric suffix prevents overwriting earlier exports.
+
+Keep storage connected and the app in the foreground until the merge finishes. In Settings you can clear thumbnails and set sound and vibration counts separately from 1 to 10. Interrupted exports are not published as completed videos.
+
+**Build** — Install JDK 17+, Android SDK 37 and Gradle. This release was built with Gradle 9.7.0. Run the [build commands](#commands) to test and package the APK. Keep signing properties in your user-level Gradle configuration. Never commit keys or passwords.
+
+<a id="japanese"></a>
+
+## 日本語
+
+Android スマートフォンやタブレットで、カメラの MP4 を撮影日ごとに結合できます。好きな動画を選んで並べ替えることもできます。処理は端末内で行い、元の動画は変更しません。
+
+**設定 → 言語** で日本語、繁体字中国語、簡体字中国語、英語を選べます。初期設定はシステムの言語です。未対応の言語では英語で表示します。Android 13 以降では端末のアプリ言語設定からも変更できます。正式版の更新時には設定とフォルダのアクセス権を保持します。
+
+1. **日別結合**　「概要」で元のフォルダを選び、アクセス状況を確認して「スキャン開始」をタップします。フォルダ直下の MP4 が対象です。`VID_20261107_123456_001.mp4` と `VID_20261107_123456_00_001.mp4` に対応しています。初期表示は新しい順です。日付一覧の右側のボタンで順序を切り替えられます。変更のない動画の情報は再利用し、結合前に再確認します。
+2. **カスタム**　「動画を追加」で MP4 を選び、拡張子を除いた出力名を入力します。別のファイル名や 4K 以外の解像度にも対応しています。
+3. **プレビューと並べ替え**　リストとサムネイルを切り替えられます。動画をタップして再生し、シークバーや 5 秒送り・戻しで内容を確認できます。赤枠と感嘆符は縦動画の目印です。左右 90° または 180° の回転を選び「適用」をタップします。長押ししてドラッグすると結合順を変更できます。
+4. **出力**　音声付き動画が 2 本以上必要です。回転後の解像度とフレームレートをそろえてください。回転しない場合は互換性のあるトラックをそのままコピーします。回転すると同じグループの映像をすべて再エンコードするため、一時領域が必要です。音声形式もそろえてください。保存先は `Movies/VideoMerger/` です。同名のファイルがある場合は連番を付けます。
+
+結合が終わるまでカードを取り外さず、アプリを開いたままにしてください。設定ではサムネイルの削除や、完了音と振動の回数をそれぞれ 1～10 回に設定できます。中断した出力は完成した動画として公開しません。
+
+**ビルド**　JDK 17 以上、Android SDK 37、Gradle を用意してください。この版では Gradle 9.7.0 を使用しました。[ビルドコマンド](#commands)でテストと APK の作成を実行できます。署名情報はユーザーの Gradle 設定に保存し、鍵やパスワードはコミットしないでください。
+
+<a id="commands"></a>
+
+## 建置命令 · 构建命令 · Build commands · ビルドコマンド
+
+```sh
+gradle :app:testDebugUnitTest :app:assembleDebug
+gradle :app:assembleRelease
+```
+
+| APK | Path |
+| --- | --- |
+| Debug | `app/build/outputs/apk/debug/app-debug.apk` |
+| Release | `app/build/outputs/apk/release/app-release.apk` |
+
+`~/.gradle/gradle.properties` · `%USERPROFILE%\.gradle\gradle.properties`
+
+```properties
+RELEASE_STORE_FILE=/path/to/VideoMerger-release.jks
+RELEASE_STORE_PASSWORD=<store-password>
+RELEASE_KEY_ALIAS=<key-alias>
+RELEASE_KEY_PASSWORD=<key-password>
+```
+
+<a id="development"></a>
+
+## 技術說明（繁體中文）
 
 **Package：** `com.videomerger.tablet`  
 **顯示名稱：** 影片合併器  
-**版本：** [1.0.4（versionCode 5）](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.4)
+**版本：** [1.0.5（versionCode 6）](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)<br>
 **最低 Android：** 12 / API 31  
 **compileSdk / targetSdk：** 37  
-**語言／介面：** Kotlin、Jetpack Compose Material 3、繁體中文  
+**語言／介面：** Kotlin、Jetpack Compose Material 3、繁體中文、簡體中文、英文、日文<br>
 **執行時網路：** 不需要；Manifest 未宣告 `INTERNET`。
 
 ## 專案內容
@@ -14,7 +112,7 @@
 - `app/src/test` 包含檔名解析、格式相容性、日期與影片排序、縮圖快取、版面配置與震動等單元測試。
 - `gradle/wrapper/gradle-wrapper.properties`：指定 Gradle 9.6.0。
 - `gradlew`、`gradlew.bat`：本交付環境的啟動檢查腳本。**這兩個是要求本機已安裝 Gradle 的 bootstrap 腳本，不是官方 Gradle Wrapper 啟動器**；因環境無法下載 Wrapper JAR，本 ZIP 未包含 `gradle-wrapper.jar`。
-- `BUILD_REPORT.md`：本次實際可執行檢查及未執行測試清單。
+- `BUILD_REPORT.md`：早期開發環境的歷史建置紀錄。
 
 ## 主要技術設計
 

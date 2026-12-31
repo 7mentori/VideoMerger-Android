@@ -1,5 +1,8 @@
 package com.videomerger.tablet.service
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import com.videomerger.tablet.model.MergeRequest
 import com.videomerger.tablet.model.RunUiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +23,7 @@ object MergeRuntime {
         mutableState.value = RunUiState(
             isRunning = true,
             mode = request.mode,
-            status = "準備中",
+            status = localized(R.string.preparing),
             totalJobs = request.jobs.size,
             elapsedMs = 0L
         )
@@ -40,7 +43,7 @@ object MergeRuntime {
 
     fun requestStop() {
         stopRequested.set(true)
-        mutableState.value = mutableState.value.copy(status = "正在安全停止…")
+        mutableState.value = mutableState.value.copy(status = localized(R.string.stopping))
     }
 
     fun update(transform: (RunUiState) -> RunUiState) {
@@ -51,7 +54,7 @@ object MergeRuntime {
         mutableState.value = mutableState.value.copy(
             isRunning = false,
             finished = true,
-            status = "失敗",
+            status = localized(R.string.failed),
             errorDetails = message
         )
     }

@@ -1,5 +1,8 @@
 package com.videomerger.tablet.storage
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -32,21 +35,21 @@ class MediaStoreOutputRepository(private val context: Context) {
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection, values)
-            ?: throw IllegalStateException("MediaStore 無法建立輸出項目")
+            ?: throw IllegalStateException(localized(R.string.create_failed))
         val createdAt = System.currentTimeMillis()
-        upsertPending(PendingOutput(uri, name, createdAt, 0L, "輸出尚未完成"))
+        upsertPending(PendingOutput(uri, name, createdAt, 0L, localized(R.string.unfinished)))
         return CreatedOutput(uri, name)
     }
 
     fun openForWrite(uri: Uri): ParcelFileDescriptor = resolver.openFileDescriptor(uri, "rw")
-        ?: throw IllegalStateException("無法開啟輸出檔案描述元")
+        ?: throw IllegalStateException(localized(R.string.open_failed))
 
     fun publish(uri: Uri) {
         val bytes = querySize(uri)
-        if (bytes <= 0L) throw IllegalStateException("輸出檔案大小為 0，不能發布為完成影片")
+        if (bytes <= 0L) throw IllegalStateException(localized(R.string.zero_output))
         val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
         val updated = resolver.update(uri, values, null, null)
-        if (updated <= 0) throw IllegalStateException("無法將輸出影片發布到媒體資料庫")
+        if (updated <= 0) throw IllegalStateException(localized(R.string.publish_failed))
         removePending(uri)
     }
 
@@ -132,12 +135,12 @@ class MediaStoreOutputRepository(private val context: Context) {
             val id = cursor.getLong(0)
             val uri = Uri.withAppendedPath(collection, id.toString())
             val previous = original[uri]
-            val name = cursor.getString(1) ?: previous?.displayName ?: "未命名輸出.mp4"
+            val name = cursor.getString(1) ?: previous?.displayName ?: localized(R.string.untitled_file)
             val size = cursor.getLong(2).coerceAtLeast(0L)
             val dateAdded = cursor.getLong(3).takeIf { it > 0 }?.times(1000L)
                 ?: previous?.createdAtEpochMs ?: System.currentTimeMillis()
             val item = previous?.copy(sizeBytes = size) ?: PendingOutput(
-                uri, name, dateAdded, size, "疑似未完成：上次工作未正常發布"
+                uri, name, dateAdded, size, localized(R.string.pending_previous)
             )
             known[uri] = item
             upsertPending(item)
@@ -160,10 +163,10 @@ class MediaStoreOutputRepository(private val context: Context) {
                 add(
                     PendingOutput(
                         uri = uri,
-                        displayName = item.optString("name", "未命名輸出.mp4"),
+                        displayName = item.optString("name", localized(R.string.untitled_file)),
                         createdAtEpochMs = item.optLong("created", 0L),
                         sizeBytes = item.optLong("size", 0L),
-                        reason = item.optString("reason", "疑似未完成")
+                        reason = item.optString("reason", localized(R.string.pending))
                     )
                 )
             }
@@ -199,7 +202,7 @@ class MediaStoreOutputRepository(private val context: Context) {
             args = arrayOf(OUTPUT_RELATIVE_PATH)
         ) { cursor -> cursor.getString(0)?.let(result::add) }
         if (!readable) {
-            throw IllegalStateException("無法確認輸出目錄中的既有檔案，為避免覆寫或撞名，已停止建立輸出。")
+            throw IllegalStateException(localized(R.string.collision_error))
         }
         return result
     }
@@ -223,10 +226,10 @@ class MediaStoreOutputRepository(private val context: Context) {
 
     private fun queryDisplayName(uri: Uri): String = try {
         resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) ?: "未命名輸出.mp4" else "未命名輸出.mp4"
-        } ?: "未命名輸出.mp4"
+            if (it.moveToFirst()) it.getString(0) ?: localized(R.string.untitled_file) else localized(R.string.untitled_file)
+        } ?: localized(R.string.untitled_file)
     } catch (_: Exception) {
-        "未命名輸出.mp4"
+        localized(R.string.untitled_file)
     }
 
     @Synchronized

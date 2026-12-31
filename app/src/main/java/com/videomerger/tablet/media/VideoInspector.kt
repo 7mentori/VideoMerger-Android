@@ -1,6 +1,9 @@
 
 package com.videomerger.tablet.media
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -91,7 +94,7 @@ object VideoInspector {
                 durationUs = duration,
                 videoFormat = video,
                 audioFormat = audio,
-                error = if (video == null) "找不到影片軌道" else null,
+                error = if (video == null) localized(R.string.no_video) else null,
                 frameRate = frameRate,
                 sourceRotation = video?.let { safeInt(it, MediaFormat.KEY_ROTATION) } ?: 0,
                 formatSignature = signature
@@ -100,13 +103,13 @@ object VideoInspector {
             Inspection(
                 false, 0, 0, false, false, 0L,
                 null, null,
-                "檔案無法存取：${security.message.orEmpty()}"
+                localized(R.string.file_access_error, security.message.orEmpty())
             )
         } catch (error: Exception) {
             Inspection(
                 false, 0, 0, false, false, 0L,
                 null, null,
-                "檔案無法讀取：${error.message ?: error.javaClass.simpleName}"
+                localized(R.string.read_error, error.message ?: error.javaClass.simpleName)
             )
         } finally {
             runCatching { extractor.release() }

@@ -1,5 +1,8 @@
 package com.videomerger.tablet.media
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import com.videomerger.tablet.model.FrameSize
 import com.videomerger.tablet.model.Turn
 import com.videomerger.tablet.model.VideoClip
@@ -13,31 +16,31 @@ internal data class MergeFormat(
 
 internal fun List<VideoClip>.mergeIssue(): String? = checkFormats(map {
     MergeFormat(it.outputSize, it.frameRate, it.formatSignature, it.turn)
-})
+})?.let { localized(it) }
 
 // Use the same rules in the custom list and after reopening the sources for export.
-internal fun checkFormats(formats: List<MergeFormat>): String? {
+internal fun checkFormats(formats: List<MergeFormat>): Int? {
     val first = formats.firstOrNull() ?: return null
-    if (formats.any { !it.size.isValid }) return "無法判讀影片解析度。"
+    if (formats.any { !it.size.isValid }) return R.string.resolution_missing
     if (formats.any { it.size != first.size }) {
         if (formats.all { it.size == first.size || it.size == first.size.rotate(90) }) {
-            return "影片方向不一致，請選擇旋轉方向，讓所有影片同為橫式或直式。"
+            return R.string.orientation_mismatch
         }
-        return "影片解析度不同，請選擇旋轉後解析度相同的影片。"
+        return R.string.resolution_mismatch
     }
-    if (formats.any { (it.fps ?: 0) <= 0 }) return "無法判讀影片 FPS。"
+    if (formats.any { (it.fps ?: 0) <= 0 }) return R.string.fps_missing
     val fps = VideoInspector.normalizeFrameRate(first.fps)
     if (formats.any { VideoInspector.normalizeFrameRate(it.fps) != fps }) {
-        return "影片 FPS 不一致，請選擇相同影格率的影片。"
+        return R.string.fps_mismatch
     }
-    if (formats.any { it.signature == null }) return "無法判讀影音格式。"
+    if (formats.any { it.signature == null }) return R.string.format_missing
     // Rotation re-encodes the video track. Audio still needs to match.
     if (formats.any { it.turn != Turn.NONE }) {
         if (formats.map { it.signature?.substringAfter("};AUDIO{") }.distinct().size > 1) {
-            return "音訊格式不一致，請選擇音訊格式相同的影片。"
+            return R.string.audio_mismatch
         }
     } else if (formats.any { it.signature != first.signature }) {
-        return "影音編碼格式不一致，無法直接合併。"
+        return R.string.codec_mismatch
     }
     return null
 }

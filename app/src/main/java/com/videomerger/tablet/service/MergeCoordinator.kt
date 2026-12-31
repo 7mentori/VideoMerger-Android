@@ -1,6 +1,9 @@
 
 package com.videomerger.tablet.service
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import com.videomerger.tablet.media.RotatingMerger
 import com.videomerger.tablet.model.Turn
@@ -61,7 +64,7 @@ class MergeCoordinator(private val context: Context) {
                             null,
                             ResultStatus.FAILED,
                             0L,
-                            "來源資料夾已失去存取能力，未執行此日期。"
+                            localized(R.string.day_access_lost)
                         )
                     }
 
@@ -84,7 +87,7 @@ class MergeCoordinator(private val context: Context) {
                         null,
                         ResultStatus.FAILED,
                         0L,
-                        "儲存空間不足，無法開始此項合併。"
+                        localized(R.string.job_space)
                     )
 
                     request.jobs.drop(jobIndex + 1).forEach { pendingJob ->
@@ -93,7 +96,7 @@ class MergeCoordinator(private val context: Context) {
                             null,
                             ResultStatus.FAILED,
                             0L,
-                            "儲存空間不足，未執行此日期。"
+                            localized(R.string.day_space)
                         )
                     }
 
@@ -104,7 +107,7 @@ class MergeCoordinator(private val context: Context) {
                 MergeRuntime.update {
                     it.copy(
                         isRunning = true,
-                        status = "準備中",
+                        status = localized(R.string.preparing),
                         currentLabel = job.label,
                         currentFile = "",
                         completedJobs = jobIndex,
@@ -119,7 +122,7 @@ class MergeCoordinator(private val context: Context) {
                     )
                 }
 
-                onNotificationText("影片合併中：${job.label}")
+                onNotificationText(localized(R.string.merging_label, job.label))
 
                 // 第一階段：重新檢查來源影片。
                 val validClips = mutableListOf<VideoClip>()
@@ -132,7 +135,7 @@ class MergeCoordinator(private val context: Context) {
 
                     MergeRuntime.update {
                         it.copy(
-                            status = "讀取來源影片",
+                            status = localized(R.string.reading_source),
                             currentFile = clip.displayName,
                             elapsedMs = now - startedElapsed,
                             currentJobElapsedMs = now - jobStartElapsed
@@ -147,12 +150,12 @@ class MergeCoordinator(private val context: Context) {
                     when {
                         !inspection.isReadable -> {
                             preflightIssues +=
-                                "${clip.displayName}：${inspection.error ?: "檔案無法讀取"}"
+                                "${clip.displayName}：${inspection.error ?: localized(R.string.unreadable)}"
                         }
 
                         !inspection.hasAudio -> {
                             preflightIssues +=
-                                "${clip.displayName}：無音訊軌道"
+                                localized(R.string.clip_no_audio, clip.displayName)
                         }
 
                         else -> {
@@ -184,7 +187,7 @@ class MergeCoordinator(private val context: Context) {
                         null,
                         ResultStatus.FAILED,
                         0L,
-                        "來源資料夾已失去存取能力，無法繼續讀取影片。"
+                        localized(R.string.lost_read)
                     )
 
                     request.jobs.drop(jobIndex + 1).forEach { pendingJob ->
@@ -193,7 +196,7 @@ class MergeCoordinator(private val context: Context) {
                             null,
                             ResultStatus.FAILED,
                             0L,
-                            "來源資料夾已失去存取能力，未執行此日期。"
+                            localized(R.string.day_access_lost)
                         )
                     }
 
@@ -213,7 +216,7 @@ class MergeCoordinator(private val context: Context) {
 
                     MergeRuntime.update {
                         it.copy(
-                            status = "格式不一致",
+                            status = localized(R.string.incompatible),
                             currentFile = ""
                         )
                     }
@@ -223,7 +226,7 @@ class MergeCoordinator(private val context: Context) {
 
                 if (validClips.size < 2) {
                     val reason = buildString {
-                        append("重新檢查後有效影片不足兩部，無法合併。")
+                        append(localized(R.string.recheck_failed))
 
                         if (preflightIssues.isNotEmpty()) {
                             append("\n")
@@ -259,7 +262,7 @@ class MergeCoordinator(private val context: Context) {
 
                     MergeRuntime.update {
                         it.copy(
-                            status = "讀取來源影片",
+                            status = localized(R.string.reading_source),
                             currentOutputBytes = 0L
                         )
                     }
@@ -286,7 +289,7 @@ class MergeCoordinator(private val context: Context) {
 
                             MergeRuntime.update {
                                 it.copy(
-                                    status = "讀取來源影片",
+                                    status = localized(R.string.reading_source),
                                     currentFile = fileName,
                                     elapsedMs = now - startedElapsed,
                                     currentJobElapsedMs = now - jobStartElapsed
@@ -306,7 +309,7 @@ class MergeCoordinator(private val context: Context) {
 
                                 MergeRuntime.update {
                                     it.copy(
-                                        status = "寫入輸出影片",
+                                        status = localized(R.string.writing),
                                         elapsedMs = now - startedElapsed,
                                         currentJobElapsedMs = now - jobStartElapsed,
                                         currentOutputBytes = currentBytes
@@ -326,7 +329,7 @@ class MergeCoordinator(private val context: Context) {
                                     insufficientSpace = true
 
                                     throw IOException(
-                                        "儲存空間不足，已停止目前輸出以避免寫入失敗。"
+                                        localized(R.string.low_space_stop)
                                     )
                                 }
                             }
@@ -345,12 +348,12 @@ class MergeCoordinator(private val context: Context) {
                         sourceUnavailable = true
 
                         throw IOException(
-                            "來源資料夾已失去存取能力，輸出不予發布。"
+                            localized(R.string.lost_export)
                         )
                     }
 
                     MergeRuntime.update {
-                        it.copy(status = "完成封裝")
+                        it.copy(status = localized(R.string.mux_done))
                     }
 
                     fileDescriptor.close()
@@ -368,9 +371,9 @@ class MergeCoordinator(private val context: Context) {
 
                     val message =
                         if (skippedMessages.isEmpty()) {
-                            "合併成功"
+                            localized(R.string.merged)
                         } else {
-                            "合併成功；略過：" +
+                            localized(R.string.merged_skipped) +
                                 skippedMessages.joinToString("；")
                         }
 
@@ -390,7 +393,7 @@ class MergeCoordinator(private val context: Context) {
                     created?.let {
                         outputRepository.updatePendingReason(
                             it.uri,
-                            "疑似未完成：使用者停止工作"
+                            localized(R.string.pending_stop)
                         )
                     }
 
@@ -403,7 +406,7 @@ class MergeCoordinator(private val context: Context) {
                         created?.let {
                             outputRepository.querySize(it.uri)
                         } ?: 0L,
-                        "使用者停止；未完成輸出已保留並標示疑似未完成。"
+                        localized(R.string.stopped_kept)
                     )
 
                     break
@@ -416,21 +419,21 @@ class MergeCoordinator(private val context: Context) {
                     created?.let {
                         outputRepository.updatePendingReason(
                             it.uri,
-                            "疑似未完成：${error.message ?: error.javaClass.simpleName}"
+                            localized(R.string.pending_error, error.message ?: error.javaClass.simpleName)
                         )
                     }
 
                     val detail = buildString {
                         append(job.label)
                         append("\n")
-                        append("輸出：")
-                        append(created?.displayName ?: "尚未建立")
+                        append(localized(R.string.output_prefix))
+                        append(created?.displayName ?: localized(R.string.not_created))
                         append("\n")
-                        append("原因：")
+                        append(localized(R.string.reason_prefix))
                         append(error.message ?: error.javaClass.simpleName)
 
                         if (preflightIssues.isNotEmpty()) {
-                            append("\n前置檢查略過：")
+                            append(localized(R.string.skipped_prefix))
                             append(preflightIssues.joinToString("；"))
                         }
                     }
@@ -460,7 +463,7 @@ class MergeCoordinator(private val context: Context) {
                                 null,
                                 ResultStatus.FAILED,
                                 0L,
-                                "儲存空間不足，未執行此日期。"
+                                localized(R.string.day_space)
                             )
                         }
 
@@ -480,7 +483,7 @@ class MergeCoordinator(private val context: Context) {
                             null,
                             ResultStatus.FAILED,
                             0L,
-                            "來源資料夾已失去存取能力，未執行此日期。"
+                            localized(R.string.day_access_lost)
                         )
                     }
 
@@ -504,7 +507,7 @@ class MergeCoordinator(private val context: Context) {
 
         } catch (error: Exception) {
             results += MergeItemResult(
-                "整批工作",
+                localized(R.string.batch),
                 null,
                 ResultStatus.FAILED,
                 0L,
@@ -519,18 +522,18 @@ class MergeCoordinator(private val context: Context) {
         val endedAt = System.currentTimeMillis()
 
         val finalStatus = when {
-            stopped -> "使用者停止"
-            sourceUnavailable -> "來源資料夾無法存取"
+            stopped -> localized(R.string.user_stopped)
+            sourceUnavailable -> localized(R.string.source_unavailable)
 
             results.isNotEmpty() &&
                 results.all { it.status == ResultStatus.SUCCESS } ->
-                "全部成功"
+                localized(R.string.all_success)
 
             results.isNotEmpty() &&
                 results.none { it.status == ResultStatus.SUCCESS } ->
-                "全部失敗"
+                localized(R.string.all_failed)
 
-            else -> "部分完成"
+            else -> localized(R.string.partial)
         }
 
         runCatching {
@@ -551,7 +554,7 @@ class MergeCoordinator(private val context: Context) {
             it.copy(
                 isRunning = false,
                 status = if (insufficientSpace) {
-                    "儲存空間不足"
+                    localized(R.string.storage_full)
                 } else {
                     finalStatus
                 },

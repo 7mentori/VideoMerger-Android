@@ -1,5 +1,8 @@
 package com.videomerger.tablet.app
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -114,7 +117,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.Main) {
                 _isBusy.value = false
                 if (!permissionPersisted) {
-                    _message.value = "系統檔案選擇器未提供持續讀取授權，無法安全保存來源資料夾。請重新選擇資料夾。"
+                    _message.value = localized(R.string.folder_permission_error)
                     return@withContext
                 }
                 val previousUri = _sourceUri.value
@@ -133,14 +136,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				_analysis.value = null
 				_selectedDates.value = emptySet()
 				_selectedClipUris.value = emptySet()
-                if (!readable) _message.value = "所選來源資料夾目前無法讀取，請重新連接記憶卡或重新授權。"
+                if (!readable) _message.value = localized(R.string.folder_unreadable)
             }
         }
     }
 
     fun recheckSourceFolder() {
         val uri = _sourceUri.value ?: run {
-            _message.value = "尚未選擇來源資料夾"
+            _message.value = localized(R.string.no_source)
             return
         }
         viewModelScope.launch {
@@ -148,13 +151,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val readable = withContext(Dispatchers.IO) { sourceRepository.canReadTree(uri) }
             _sourceAccessible.value = readable
             _isBusy.value = false
-            _message.value = if (readable) "來源資料夾可以正常存取" else "來源資料夾無法存取，請重新連接記憶卡或重新選擇資料夾"
+            _message.value = if (readable) localized(R.string.folder_ok) else localized(R.string.folder_reconnect)
         }
     }
 
 	fun analyzeDaily() {
 		val uri = _sourceUri.value ?: run {
-			_message.value = "尚未選擇來源資料夾"
+			_message.value = localized(R.string.no_source)
 			return
 		}
 
@@ -201,10 +204,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					.toSet()
 
 				if (result.groups.isEmpty() && result.abnormalFiles.isEmpty()) {
-					_message.value = "沒有符合條件的影片"
+					_message.value = localized(R.string.no_clips)
 				}
 			} catch (error: Exception) {
-				_message.value = error.message ?: "分析來源資料夾時發生錯誤"
+				_message.value = error.message ?: localized(R.string.scan_error)
 			} finally {
 				_isAnalyzing.value = false
 			}
@@ -298,13 +301,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         val parsed = VideoNameParser.parse(name)
                         if (!permissionPersisted) {
-                            VideoClip(uri, name, size, parsed, issue = "系統未提供持續讀取權限，請重新選取此檔案")
+                            VideoClip(uri, name, size, parsed, issue = localized(R.string.file_permission_error))
                         } else {
                             val inspection = VideoInspector.inspect(app, uri)
                             val issue = when {
-                                !inspection.isReadable -> inspection.error ?: "檔案無法讀取"
-                                !inspection.hasAudio -> "無音訊軌道"
-                                !FrameSize(inspection.width, inspection.height).isValid -> "無法判讀影片解析度"
+                                !inspection.isReadable -> inspection.error ?: localized(R.string.unreadable)
+                                !inspection.hasAudio -> localized(R.string.no_audio)
+                                !FrameSize(inspection.width, inspection.height).isValid -> localized(R.string.unknown_size)
                                 else -> null
                             }
                             VideoInspector.toClip(uri, name, size, parsed, inspection).copy(issue = issue)
@@ -313,7 +316,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val (name, size) = runCatching { queryDocumentDetails(uri) }
                             .getOrNull() ?: return@mapNotNull null
                         if (!name.isMp4Name()) return@mapNotNull null
-                        VideoClip(uri, name, size, VideoNameParser.parse(name), issue = "檔案無法存取：${error.message ?: "未知原因"}")
+                        VideoClip(uri, name, size, VideoNameParser.parse(name), issue = localized(R.string.file_access_error, error.message ?: localized(R.string.unknown_reason)))
                     }
                 }
             }
@@ -388,9 +391,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startDailyMerge(allowUnknownSpace: Boolean = false): StartResult {
-        val analysis = _analysis.value ?: return StartResult.Error("請先開始分析")
+        val analysis = _analysis.value ?: return StartResult.Error(localized(R.string.scan_first))
         val selected = analysis.groups.filter { it.date.toString() in _selectedDates.value }
-        if (selected.isEmpty()) return StartResult.Error("請至少選取一個日期")
+        if (selected.isEmpty()) return StartResult.Error(localized(R.string.pick_date))
 		val selectedUris = _selectedClipUris.value
 
 		val jobs = selected.mapNotNull { group ->
@@ -404,26 +407,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				clips = clips
 			)
 		}
-        if (jobs.isEmpty()) return StartResult.Error("所選日期沒有至少兩部符合條件的影片")
+        if (jobs.isEmpty()) return StartResult.Error(localized(R.string.no_valid_day))
         return startRequest(MergeRequest(MergeMode.DAILY, jobs, sourceTreeUri = _sourceUri.value), allowUnknownSpace)
     }
 
     fun startCustomMerge(customFileName: String, allowUnknownSpace: Boolean = false): StartResult {
-        if (MergeRuntime.state.value.isRunning) return StartResult.Error("目前已有合併工作正在執行")
+        if (MergeRuntime.state.value.isRunning) return StartResult.Error(localized(R.string.merge_running))
         val valid = _customClips.value.filter { it.customEligible }
-        if (valid.size < 2) return StartResult.Error("有效影片不足兩部，請檢查自訂合併清單")
+        if (valid.size < 2) return StartResult.Error(localized(R.string.custom_too_few))
         valid.mergeIssue()?.let { return StartResult.Error(it) }
         val cleaned = customFileName.trim().ifBlank {
             "VideoMerger_Custom_Merge_${DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT).format(LocalDateTime.now())}"
         }
         return startRequest(
-            MergeRequest(MergeMode.CUSTOM, listOf(MergeJob("自訂合併", cleaned, valid))),
+            MergeRequest(MergeMode.CUSTOM, listOf(MergeJob(localized(R.string.custom), cleaned, valid))),
             allowUnknownSpace
         )
     }
 
     private fun startRequest(request: MergeRequest, allowUnknownSpace: Boolean): StartResult {
-        if (MergeRuntime.state.value.isRunning) return StartResult.Error("目前已有合併工作正在執行")
+        if (MergeRuntime.state.value.isRunning) return StartResult.Error(localized(R.string.merge_running))
         // Rotated jobs export to a temporary MP4 before copying into MediaStore.
         var largestTemp = 0L
         val estimated = request.jobs.sumOf { job ->
@@ -432,7 +435,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             bytes
         } + largestTemp
         val free = StorageSpace.availableBytes()
-        if (free != null && free < estimated) return StartResult.Error("儲存空間不足，無法開始合併。")
+        if (free != null && free < estimated) return StartResult.Error(localized(R.string.no_space))
         if (free == null && !allowUnknownSpace) return StartResult.NeedsUnknownSpaceConfirmation
         try {
             MergeRuntime.prepare(request)
@@ -440,8 +443,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ContextCompat.startForegroundService(app, intent)
             return StartResult.Started
         } catch (error: Exception) {
-            MergeRuntime.resetAfterServiceFailure(error.message ?: "無法啟動合併服務")
-            return StartResult.Error(error.message ?: "無法啟動合併服務")
+            MergeRuntime.resetAfterServiceFailure(error.message ?: localized(R.string.service_error))
+            return StartResult.Error(error.message ?: localized(R.string.service_error))
         }
     }
 
@@ -519,7 +522,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun resolveTreeName(uri: Uri?): String {
-        if (uri == null) return "尚未選擇來源資料夾"
+        if (uri == null) return localized(R.string.no_source)
         return runCatching { DocumentFile.fromTreeUri(app, uri)?.name }.getOrNull() ?: uri.lastPathSegment.orEmpty()
     }
 

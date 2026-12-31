@@ -1,5 +1,7 @@
 package com.videomerger.tablet.media
 
+import com.videomerger.tablet.R
+
 import com.videomerger.tablet.model.FrameSize
 import com.videomerger.tablet.model.Turn
 import org.junit.Assert.*
@@ -18,8 +20,8 @@ class MergeCompatibilityTest {
 
     @Test fun distinguishesResolutionAndDirection() {
         val mixed = checkFormats(listOf(hd, hd.copy(size = FrameSize(3840, 2160))))
-        assertTrue(mixed.orEmpty().contains("解析度"))
-        assertTrue(checkFormats(listOf(hd, portrait)).orEmpty().contains("方向"))
+        assertEquals(R.string.resolution_mismatch, mixed)
+        assertEquals(R.string.orientation_mismatch, checkFormats(listOf(hd, portrait)))
         for (turn in listOf(Turn.LEFT, Turn.RIGHT)) {
             val fixed = portrait.copy(size = portrait.size.rotate(turn.clockwise), turn = turn)
             assertNull(checkFormats(listOf(hd, fixed)))

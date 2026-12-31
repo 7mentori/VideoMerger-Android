@@ -1,5 +1,11 @@
 package com.videomerger.tablet.ui
 
+import com.videomerger.tablet.R
+import androidx.compose.ui.res.stringResource
+import com.videomerger.tablet.languageTag
+import com.videomerger.tablet.chooseLanguage
+import androidx.activity.compose.LocalActivity
+
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
@@ -134,8 +140,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class MainTab(val title: String) {
-    OVERVIEW("總覽"), DAILY("每日合併"), CUSTOM("自訂合併"), SETTINGS("設定")
+private enum class MainTab(val title: Int) {
+    OVERVIEW(R.string.overview), DAILY(R.string.daily), CUSTOM(R.string.custom), SETTINGS(R.string.settings)
 }
 
 @Composable
@@ -185,7 +191,7 @@ private fun MergerContent(viewModel: MainViewModel) {
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) pendingStart?.invoke()
-        else viewModel.showMessage("需要允許通知，才能在合併期間顯示持續執行通知。請在系統設定中允許通知後再開始。")
+        else viewModel.showMessage(context.getString(R.string.notifications_required))
         pendingStart = null
     }
 
@@ -278,7 +284,7 @@ private fun MergerContent(viewModel: MainViewModel) {
                                     selected = currentTab == tab,
                                     onClick = { currentTab = tab },
                                     icon = { TabIcon(tab) },
-                                    label = { Text(tab.title) }
+                                    label = { Text(stringResource(tab.title)) }
                                 )
                             }
                         }
@@ -329,7 +335,7 @@ private fun MergerContent(viewModel: MainViewModel) {
                                         selected = currentTab == tab,
                                         onClick = { currentTab = tab },
                                         icon = { TabIcon(tab) },
-                                        label = { Text(tab.title) }
+                                        label = { Text(stringResource(tab.title)) }
                                     )
                                 }
                             }
@@ -379,18 +385,18 @@ private fun MergerContent(viewModel: MainViewModel) {
     if (showUnknownSpaceDialog) {
         AlertDialog(
             onDismissRequest = { showUnknownSpaceDialog = false },
-            title = { Text("無法確認剩餘空間") },
-            text = { Text("系統目前無法可靠取得內部儲存空間剩餘容量。仍要開始合併嗎？") },
+            title = { Text(stringResource(R.string.space_unknown)) },
+            text = { Text(stringResource(R.string.space_question)) },
             confirmButton = {
                 TextButton(onClick = {
                     showUnknownSpaceDialog = false
                     val action = pendingConfirmationStart
                     pendingConfirmationStart = null
                     action?.invoke()
-                }) { Text("仍要開始") }
+                }) { Text(stringResource(R.string.start_anyway)) }
             },
             dismissButton = {
-                TextButton(onClick = { showUnknownSpaceDialog = false; pendingConfirmationStart = null }) { Text("取消") }
+                TextButton(onClick = { showUnknownSpaceDialog = false; pendingConfirmationStart = null }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -398,24 +404,24 @@ private fun MergerContent(viewModel: MainViewModel) {
     if (showStopDialog) {
         AlertDialog(
             onDismissRequest = { showStopDialog = false },
-            title = { Text("停止目前工作？") },
-            text = { Text("系統會盡快停止讀取與寫入，並將目前尚未完成的輸出保留為「疑似未完成」。已完成的日期不受影響。") },
+            title = { Text(stringResource(R.string.stop_question)) },
+            text = { Text(stringResource(R.string.stop_explanation)) },
             confirmButton = {
                 TextButton(onClick = {
                     showStopDialog = false
                     context.startService(Intent(context, MergeForegroundService::class.java).setAction(MergeForegroundService.ACTION_STOP))
-                }) { Text("確認停止") }
+                }) { Text(stringResource(R.string.confirm_stop)) }
             },
-            dismissButton = { TextButton(onClick = { showStopDialog = false }) { Text("繼續合併") } }
+            dismissButton = { TextButton(onClick = { showStopDialog = false }) { Text(stringResource(R.string.continue_merge)) } }
         )
     }
 
     if (showMessageDialog && message != null) {
         AlertDialog(
             onDismissRequest = { showMessageDialog = false; viewModel.clearMessage() },
-            title = { Text("訊息") },
+            title = { Text(stringResource(R.string.message)) },
             text = { Text(message.orEmpty()) },
-            confirmButton = { TextButton(onClick = { showMessageDialog = false; viewModel.clearMessage() }) { Text("知道了") } }
+            confirmButton = { TextButton(onClick = { showMessageDialog = false; viewModel.clearMessage() }) { Text(stringResource(R.string.ok)) } }
         )
     }
 }
@@ -499,7 +505,7 @@ private fun OverviewScreen(
 ) {
     val free = StorageSpace.availableBytes()
     Column(modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ScreenHeading("總覽", Icons.Default.Home)
+        ScreenHeading(stringResource(R.string.overview), Icons.Default.Home)
         var showAccessDetails by rememberSaveable { mutableStateOf(false) }
         var outputAccessible by remember { mutableStateOf<Boolean?>(null) }
         LaunchedEffect(sourceUri, busy) {
@@ -508,23 +514,23 @@ private fun OverviewScreen(
         val sourceCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AppCard(cardModifier) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("來源資料夾", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(if (sourceUri == null) "尚未選擇來源資料夾" else sourceName, style = MaterialTheme.typography.bodyLarge)
-                    Text("按下分析後，會前往每日合併顯示掃描進度。", style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(R.string.source_folder), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(if (sourceUri == null) stringResource(R.string.no_source) else sourceName, style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.scan_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = onPickSource, enabled = !busy && !isAnalyzing) {
                             Icon(Icons.Default.FolderOpen, null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (sourceUri == null) "選擇來源資料夾" else "重新選擇來源資料夾")
+                            Text(if (sourceUri == null) stringResource(R.string.pick_folder) else stringResource(R.string.change_folder))
                         }
                         Button(onClick = onAnalyze, enabled = isAnalyzing || (sourceUri != null && !busy)) {
                             Icon(if (analysis != null) Icons.Default.Refresh else Icons.Default.PlayArrow, null)
                             Spacer(Modifier.width(8.dp))
                             Text(when {
-                                isAnalyzing -> "查看分析進度"
-                                analysis != null -> "重新分析"
-                                else -> "開始分析"
+                                isAnalyzing -> stringResource(R.string.view_progress)
+                                analysis != null -> stringResource(R.string.rescan)
+                                else -> stringResource(R.string.scan)
                             })
                         }
                     }
@@ -534,26 +540,26 @@ private fun OverviewScreen(
         val accessCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AppCard(cardModifier) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("存取狀態", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.access), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     StatusLine(when {
-                        sourceUri == null -> "來源資料夾尚未設定"
-                        sourceAccessible -> "來源資料夾可以存取"
-                        else -> "來源無法存取，請重新連接或授權"
+                        sourceUri == null -> stringResource(R.string.folder_unset)
+                        sourceAccessible -> stringResource(R.string.folder_available)
+                        else -> stringResource(R.string.restore_access)
                     }, sourceAccessible)
                     when (outputAccessible) {
-                        true -> StatusLine("輸出位置可查詢 · Movies/VideoMerger", true)
-                        false -> StatusLine("無法確認輸出位置的存取狀態", false)
-                        null -> Text("正在檢查輸出位置…", style = MaterialTheme.typography.bodySmall)
+                        true -> StatusLine(stringResource(R.string.output_available), true)
+                        false -> StatusLine(stringResource(R.string.output_unknown), false)
+                        null -> Text(stringResource(R.string.checking_output), style = MaterialTheme.typography.bodySmall)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = viewModel::recheckSourceFolder,
-                            enabled = sourceUri != null && !busy && !isAnalyzing) { Text("重新檢查來源資料夾") }
+                            enabled = sourceUri != null && !busy && !isAnalyzing) { Text(stringResource(R.string.recheck_source)) }
                         TextButton(onClick = { showAccessDetails = !showAccessDetails }) {
-                            Text(if (showAccessDetails) "收合資訊" else "存取資訊")
+                            Text(if (showAccessDetails) stringResource(R.string.hide_details) else stringResource(R.string.access_details))
                         }
                     }
                     if (showAccessDetails) Text(
-                        "來源使用 Android 系統資料夾選擇器授予的持續讀取權限。輸出使用 MediaStore 寫入內部儲存空間的 Movies/VideoMerger。App 不要求廣泛儲存空間權限。",
+                        stringResource(R.string.access_explanation),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -573,14 +579,14 @@ private fun OverviewScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard("影片總數", analysis?.scannedFileCount?.toString() ?: "尚未分析", Modifier.weight(1f))
-            MetricCard("日期總數", analysis?.groups?.size?.toString() ?: "尚未分析", Modifier.weight(1f))
+            MetricCard(stringResource(R.string.total_clips), analysis?.scannedFileCount?.toString() ?: stringResource(R.string.not_scanned), Modifier.weight(1f))
+            MetricCard(stringResource(R.string.total_days), analysis?.groups?.size?.toString() ?: stringResource(R.string.not_scanned), Modifier.weight(1f))
         }
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("內部儲存空間", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.internal_storage), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(Formatters.bytes(free), style = MaterialTheme.typography.headlineSmall)
-                Text("顯示平板內部儲存空間可用容量", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.storage_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -627,12 +633,12 @@ private fun DailyScreen(
     Column(
         modifier.fillMaxSize().padding(horizontal = 18.dp)
     ) {
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            ScreenHeading("每日合併", Icons.Default.PlayArrow)
+            ScreenHeading(stringResource(R.string.daily), Icons.Default.PlayArrow)
 
             OutlinedButton(
                 onClick = { viewModel.analyzeDaily() },
@@ -647,15 +653,15 @@ private fun DailyScreen(
                     Icon(Icons.Default.Refresh, null)
                 }
                 Spacer(Modifier.width(6.dp))
-                Text(if (analysis == null) "開始分析" else "重新分析")
+                Text(if (analysis == null) stringResource(R.string.scan) else stringResource(R.string.rescan))
             }
         }
 
         when {
             analysis == null && !isAnalyzing -> {
                 EmptyState(
-                    "尚未分析來源資料夾",
-                    "按下「開始分析」後，App 才會掃描所選資料夾第一層的 MP4。"
+                    stringResource(R.string.scan_empty),
+                    stringResource(R.string.scan_first_level)
                 )
             }
 
@@ -667,9 +673,9 @@ private fun DailyScreen(
                     ) {
                         Text(
                             if (scanTotalFiles < 0) {
-                                "正在取得檔案清單……"
+                                stringResource(R.string.listing)
                             } else {
-                                "正在掃描影片"
+                                stringResource(R.string.scanning)
                             },
                             fontWeight = FontWeight.SemiBold
                         )
@@ -686,7 +692,7 @@ private fun DailyScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    "$scanScannedFiles / $scanTotalFiles 個 MP4",
+                                    stringResource(R.string.scan_count, scanScannedFiles, scanTotalFiles),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(
@@ -702,7 +708,7 @@ private fun DailyScreen(
                         }
 
                         Text(
-                            "正在檢查第一層資料夾中的 MP4，請保持 App 開啟。",
+                            stringResource(R.string.keep_open),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -716,36 +722,36 @@ private fun DailyScreen(
                         Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("已選 ${selectedGroups.size} / ${groups.size} 天", fontWeight = FontWeight.SemiBold)
-                            Text("${selectedClips.size} 部", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            Text("預估 ${Formatters.bytes(selectedBytes)}", fontWeight = FontWeight.SemiBold)
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(R.string.days_selected, selectedGroups.size, groups.size), fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.video_count, selectedClips.size), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.estimated, Formatters.bytes(selectedBytes)), fontWeight = FontWeight.SemiBold)
                         }
-                        Text("目前可用 ${Formatters.bytes(free)}   ·   輸出後預估剩餘 ${if (free == null) "未知" else Formatters.bytes(free - selectedBytes)}",
+                        Text(stringResource(R.string.space_estimate, Formatters.bytes(free), if (free == null) stringResource(R.string.unknown) else Formatters.bytes(free - selectedBytes)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                         when {
                             selectedGroups.isEmpty() -> {
                                 Text(
-                                    "至少選取同一天兩部影片，才能合併。",
+                                    stringResource(R.string.pick_two),
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
                             mismatch != null -> Text(
-                                "$mismatch 的影片方向或解析度不一致，請旋轉或取消勾選。", color = MaterialTheme.colorScheme.error,
+                                stringResource(R.string.date_mismatch, mismatch), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
                             !canFit -> {
                                 Text(
-                                    "儲存空間不足，無法開始合併。",
+                                    stringResource(R.string.no_space),
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
                             free == null -> {
                                 Text(
-                                    "無法確認剩餘空間，開始前會再詢問是否繼續。",
+                                    stringResource(R.string.space_prompt),
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -763,7 +769,7 @@ private fun DailyScreen(
                 ) {
                     Icon(Icons.Default.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("開始合併")
+                    Text(stringResource(R.string.start_merge))
                 }
 
                 val dateOrder by viewModel.dateOrder.collectAsStateWithLifecycle()
@@ -771,7 +777,7 @@ private fun DailyScreen(
                 val listState = rememberLazyListState()
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "日期清單",
+                        stringResource(R.string.dates),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
@@ -786,11 +792,11 @@ private fun DailyScreen(
                     ) {
                         Icon(
                             if (newestFirst) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                            contentDescription = if (newestFirst) "切換為最舊在前" else "切換為最新在前",
+                            contentDescription = if (newestFirst) stringResource(R.string.sort_ascending) else stringResource(R.string.sort_descending),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (newestFirst) "最新在前" else "最舊在前")
+                        Text(if (newestFirst) stringResource(R.string.newest) else stringResource(R.string.oldest))
                     }
                 }
 
@@ -808,7 +814,7 @@ private fun DailyScreen(
                         if (groups.none { it.validCount > 0 }) {
                             item {
                                 Text(
-                                    "沒有符合條件的影片",
+                                    stringResource(R.string.no_clips),
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -867,7 +873,7 @@ private fun DailyScreen(
                                             )
                                             Spacer(Modifier.width(8.dp))
                                             Text(
-                                                "異常 MP4（${abnormalFiles.size}）",
+                                                stringResource(R.string.invalid_mp4, abnormalFiles.size),
                                                 fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.weight(1f)
                                             )
@@ -950,7 +956,7 @@ private fun DailyGroupCard(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "已選 ${selectedClips.size} / ${group.validCount} 部・${Formatters.bytes(selectedBytes)}",
+                        stringResource(R.string.selected_count, selectedClips.size, group.validCount, Formatters.bytes(selectedBytes)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -958,7 +964,7 @@ private fun DailyGroupCard(
 
                 if (group.alreadyOutput) {
                     Text(
-                        "已輸出",
+                        stringResource(R.string.exported),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelSmall
                     )
@@ -969,15 +975,15 @@ private fun DailyGroupCard(
                     Icon(
                         if (expanded) Icons.Default.ExpandLess
                         else Icons.Default.ExpandMore,
-                        contentDescription = if (expanded) "收合" else "展開"
+                        contentDescription = if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand)
                     )
                 }
             }
 
             if (group.hasIneligibleFiles) {
                 Text(
-                    group.skipped.firstOrNull { it.name == "當日影片" }?.reason
-                        ?: "當日影片 FPS 不一致，無法合併。",
+                    group.skipped.firstOrNull { it.isDayIssue }?.reason
+                        ?: stringResource(R.string.day_fps),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -985,7 +991,7 @@ private fun DailyGroupCard(
 
             if (group.validCount < 2) {
                 Text(
-                    "有效影片不足兩部，無法合併。",
+                    stringResource(R.string.few_clips),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -993,29 +999,29 @@ private fun DailyGroupCard(
 
             val portraits = group.clips.filter { it.displaySize.portrait }
             if (portraits.isNotEmpty()) {
-                Text("直式影片 ${portraits.size} 部", color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.portrait_count, portraits.size), color = MaterialTheme.colorScheme.primary)
             }
             if (selectedClips.any { it.turn != Turn.NONE }) {
-                Text("旋轉時會重新編碼當天所選影片，請預留暫存空間。", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.encoding_hint), style = MaterialTheme.typography.bodySmall)
             }
             if (expanded) {
                 Divider(Modifier.padding(vertical = 6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("${group.validCount} 部", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.video_count, group.validCount), Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     ModeSwitch(grid, onGrid)
                 }
                 val changed = remember(group.clips) { group.clips != group.clips.sortedWith(shootingOrder) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("輕點播放，長按可調整當天順序。", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = restore, enabled = changed) { Text("恢復時間排序") }
+                    Text(stringResource(R.string.day_drag), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = restore, enabled = changed) { Text(stringResource(R.string.reset_order)) }
                 }
 
                 if (group.skipped.isNotEmpty()) {
                     Divider(Modifier.padding(vertical = 6.dp))
 
                     Text(
-                        "略過的影片（${group.skipped.size}）",
+                        stringResource(R.string.skipped_clips, group.skipped.size),
                         fontWeight = FontWeight.Medium
                     )
 
@@ -1036,7 +1042,7 @@ private fun DailyGroupCard(
                 }
 
                 Text(
-                    "符合條件影片總大小：${Formatters.bytes(group.estimatedBytes)}",
+                    stringResource(R.string.eligible_size, Formatters.bytes(group.estimatedBytes)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 5.dp)
@@ -1058,14 +1064,14 @@ private fun DailyClipRow(
                 Checkbox(checked = checked, onCheckedChange = onToggle)
                 Column(Modifier.weight(1f)) {
                     Text(clip.displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
-                    val duration = if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else "長度未知"
+                    val duration = if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else stringResource(R.string.duration_unknown)
                     Text("${Formatters.bytes(clip.sizeBytes)}　$duration",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box {
                     var menuOpen by remember { mutableStateOf(false) }
                     TextButton(onClick = { menuOpen = true }) {
-                        Text(if (clip.turn == Turn.NONE) "旋轉" else clip.turn.label)
+                        Text(if (clip.turn == Turn.NONE) stringResource(R.string.rotate) else clip.turn.label)
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         Turn.entries.forEach { turn ->
@@ -1109,27 +1115,27 @@ private fun CustomScreen(
     preview?.let { PreviewPlayer(it, emptySet(), viewModel) { preview = null } }
 
     Column(modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            ScreenHeading("自訂合併", Icons.Default.FolderOpen)
+            ScreenHeading(stringResource(R.string.custom), Icons.Default.FolderOpen)
             Button(onClick = onPickFiles, enabled = !runState.isRunning && !isBusy) {
                 Icon(Icons.Default.FolderOpen, null)
                 Spacer(Modifier.width(6.dp))
-                Text("加入影片")
+                Text(stringResource(R.string.add_clips))
             }
         }
         OutlinedTextField(
             value = fileName,
             onValueChange = { fileName = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("輸出檔名（不含副檔名）") },
+            label = { Text(stringResource(R.string.filename)) },
             singleLine = true
         )
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (isBusy) "正在檢查 MP4…" else "輕點播放，長按拖曳可調整合併順序。",
+            Text(if (isBusy) stringResource(R.string.checking_mp4) else stringResource(R.string.drag_hint),
                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ModeSwitch(grid) { grid = it }
         }
@@ -1139,19 +1145,19 @@ private fun CustomScreen(
                 lastIndex = { clips.lastIndex }) {
                 item(key = "summary") {
                     SummaryCard(
-                        title = if (rotating) "自訂清單摘要（整批重新編碼，含暫存約需 ${Formatters.bytes(requiredBytes)}）" else "自訂清單摘要",
+                        title = if (rotating) stringResource(R.string.summary_rotation, Formatters.bytes(requiredBytes)) else stringResource(R.string.summary),
                         rows = listOf(
-                            "清單影片" to "${clips.size} 部",
-                            "有效影片" to "${valid.size} 部",
-                            "預估輸出大小" to Formatters.bytes(bytes),
-                            "目前可用空間" to Formatters.bytes(free),
-                            "輸出後預估剩餘" to if (free == null) "無法確認剩餘空間" else Formatters.bytes(free - bytes)
+                            stringResource(R.string.list_count) to stringResource(R.string.video_count, clips.size),
+                            stringResource(R.string.valid_count) to stringResource(R.string.video_count, valid.size),
+                            stringResource(R.string.output_estimate) to Formatters.bytes(bytes),
+                            stringResource(R.string.available) to Formatters.bytes(free),
+                            stringResource(R.string.remaining) to if (free == null) stringResource(R.string.space_unknown) else Formatters.bytes(free - bytes)
                         ),
                         warning = when {
-                            valid.size < 2 -> "至少需要兩部符合條件的影片。"
+                            valid.size < 2 -> stringResource(R.string.minimum_clips)
                             formatIssue != null -> formatIssue
-                            !canFit -> "儲存空間不足，無法開始合併。"
-                            free == null -> "無法確認剩餘空間，開始前會再詢問是否繼續。"
+                            !canFit -> stringResource(R.string.no_space)
+                            free == null -> stringResource(R.string.space_prompt)
                             else -> null
                         }
                     )
@@ -1164,7 +1170,7 @@ private fun CustomScreen(
                     ) {
                         Icon(Icons.Default.PlayArrow, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("開始自訂合併")
+                        Text(stringResource(R.string.start_custom))
                     }
                 }
                 if (runState.finished && runState.mode == MergeMode.CUSTOM) {
@@ -1172,11 +1178,11 @@ private fun CustomScreen(
                 }
                 if (issues.isNotEmpty()) {
                     item(key = "issues") {
-                        Text("不符合條件的檔案會在開始時略過：${issues.size} 筆", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.skip_count, issues.size), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (clips.isEmpty()) {
-                    item { EmptyState("自訂清單目前是空的", "請加入至少兩部含音訊的 MP4。旋轉後的解析度、FPS 與影音格式須相容。") }
+                    item { EmptyState(stringResource(R.string.empty_list), stringResource(R.string.custom_hint)) }
                 } else {
                     val ordered = reorder.ordered(null, clips)
                     val open: (Int) -> Unit = { preview = PreviewQueue(clips, it) }
@@ -1192,13 +1198,13 @@ private fun CustomScreen(
                                     Text("${index + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(clip.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                        Text("${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: "時間未知"}　${clip.outputSize.width} × ${clip.outputSize.height}　${clip.frameRate ?: "未知"} FPS　${Formatters.duration(clip.durationUs / 1000L)}　${Formatters.bytes(clip.sizeBytes)}",
+                                        Text("${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: stringResource(R.string.time_unknown)}　${clip.outputSize.width} × ${clip.outputSize.height}　${clip.frameRate ?: stringResource(R.string.unknown)} FPS　${Formatters.duration(clip.durationUs / 1000L)}　${Formatters.bytes(clip.sizeBytes)}",
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         if (clip.turn != Turn.NONE) Text(clip.turn.label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                         if (clip.issue != null) Text(clip.issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                                     }
                                     IconButton(onClick = { viewModel.removeCustomClip(index) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "移除", tint = MaterialTheme.colorScheme.error)
+                                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.remove), tint = MaterialTheme.colorScheme.error)
                                     }
                                 }
                                 if (clip.customEligible && clip.displaySize.portrait) {
@@ -1207,6 +1213,41 @@ private fun CustomScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSettings() {
+    val activity = LocalActivity.current ?: return
+    val options = listOf(
+        "" to stringResource(R.string.system_language),
+        "zh-Hant" to "繁體中文",
+        "zh-Hans" to "简体中文",
+        "en" to "English",
+        "ja" to "日本語"
+    )
+    var selected by remember(activity) { mutableStateOf(activity.languageTag()) }
+    var expanded by remember { mutableStateOf(false) }
+    SettingsCard(stringResource(R.string.language)) {
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(options.firstOrNull { it.first == selected }?.second ?: selected, Modifier.weight(1f))
+                Icon(Icons.Default.ExpandMore, null)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { (tag, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        trailingIcon = { if (selected == tag) Icon(Icons.Default.CheckCircle, null) },
+                        onClick = {
+                            expanded = false
+                            selected = tag
+                            activity.chooseLanguage(tag)
+                        }
+                    )
                 }
             }
         }
@@ -1227,64 +1268,65 @@ private fun SettingsScreen(
     }
 
     Column(modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ScreenHeading("設定", Icons.Default.Settings)
-        SettingsCard("App 資訊") {
-            SettingsValueRow("App 名稱", "影片合併器")
-            SettingsValueRow("App 版本", BuildConfig.VERSION_NAME)
-            SettingsValueRow("Android 版本", "${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）")
+        ScreenHeading(stringResource(R.string.settings), Icons.Default.Settings)
+        SettingsCard(stringResource(R.string.app_info)) {
+            SettingsValueRow(stringResource(R.string.app_title), stringResource(R.string.app_name))
+            SettingsValueRow(stringResource(R.string.app_version), BuildConfig.VERSION_NAME)
+            SettingsValueRow(stringResource(R.string.android_version), "${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）")
         }
-        SettingsCard("外觀") {
+        LanguageSettings()
+        SettingsCard(stringResource(R.string.appearance)) {
             val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("深色主題")
+                Text(stringResource(R.string.dark_theme))
                 Switch(checked = dark, onCheckedChange = viewModel::updateTheme)
             }
-            Text("預設淺色；不跟隨 Android 系統主題。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.theme_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SettingsCard("完成提示") {
+        SettingsCard(stringResource(R.string.feedback)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val soundCount by viewModel.soundCount.collectAsStateWithLifecycle()
-                Text("完成提示音", Modifier.weight(1f))
-                FeedbackCountMenu(soundCount, "聲", viewModel::updateSoundCount)
+                Text(stringResource(R.string.sound), Modifier.weight(1f))
+                FeedbackCountMenu(soundCount, stringResource(R.string.sound_unit), viewModel::updateSoundCount)
                 Switch(checked = soundEnabled, onCheckedChange = viewModel::updateSound)
             }
             val count by viewModel.vibrationCount.collectAsStateWithLifecycle()
             var soundError by remember { mutableStateOf<String?>(null) }
             var vibrationError by remember { mutableStateOf<String?>(null) }
-            Text("提示音使用裝置的媒體音量。", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { soundError = viewModel.testSound() }) { Text("測試提示音") }
+            Text(stringResource(R.string.volume_hint), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { soundError = viewModel.testSound() }) { Text(stringResource(R.string.test_sound)) }
             soundError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Divider()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("完成震動", Modifier.weight(1f))
-                FeedbackCountMenu(count, "下", viewModel::updateVibrationCount)
+                Text(stringResource(R.string.vibration), Modifier.weight(1f))
+                FeedbackCountMenu(count, stringResource(R.string.vibration_unit), viewModel::updateVibrationCount)
                 Switch(checked = vibrationEnabled, onCheckedChange = viewModel::updateVibration)
             }
-            OutlinedButton(onClick = { vibrationError = viewModel.testVibration() }) { Text("測試震動") }
+            OutlinedButton(onClick = { vibrationError = viewModel.testVibration() }) { Text(stringResource(R.string.test_vibration)) }
             vibrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        SettingsCard("儲存空間使用量") {
-            SettingsValueRow("App 安裝容量（估計）", Formatters.bytes(storageStats?.apkBytes))
-            SettingsValueRow("App 私有資料（估計）", Formatters.bytes(storageStats?.privateBytes))
-            SettingsValueRow("暫存資料（估計）", Formatters.bytes(storageStats?.cacheBytes))
-            SettingsValueRow("工作紀錄及其他資料（估計）", Formatters.bytes(storageStats?.workDataBytes))
-            SettingsValueRow("App 輸出影片總容量", Formatters.bytes(storageStats?.outputBytes))
-            SettingsValueRow("內部儲存空間剩餘", Formatters.bytes(storageStats?.freeBytes))
+        SettingsCard(stringResource(R.string.storage_usage)) {
+            SettingsValueRow(stringResource(R.string.install_size), Formatters.bytes(storageStats?.apkBytes))
+            SettingsValueRow(stringResource(R.string.private_size), Formatters.bytes(storageStats?.privateBytes))
+            SettingsValueRow(stringResource(R.string.cache_size), Formatters.bytes(storageStats?.cacheBytes))
+            SettingsValueRow(stringResource(R.string.other_size), Formatters.bytes(storageStats?.workDataBytes))
+            SettingsValueRow(stringResource(R.string.exports_size), Formatters.bytes(storageStats?.outputBytes))
+            SettingsValueRow(stringResource(R.string.free_storage), Formatters.bytes(storageStats?.freeBytes))
             OutlinedButton(onClick = {
                 scope.launch { storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() } }
-            }) { Text("重新計算") }
+            }) { Text(stringResource(R.string.recalculate)) }
         }
-        SettingsCard("縮圖快取管理") {
+        SettingsCard(stringResource(R.string.thumbnail_cache)) {
             val cache = viewModel.thumbnails
             var stats by remember { mutableStateOf<com.videomerger.tablet.media.ThumbnailCache.Stats?>(null) }
             var clearing by remember { mutableStateOf(false) }
             LaunchedEffect(cache) { stats = cache.stats() }
             stats?.let {
-                SettingsValueRow("記憶體快取", "${Formatters.bytes(it.ram)} / ${Formatters.bytes(it.ramLimit)}")
-                SettingsValueRow("本機縮圖快取", "${Formatters.bytes(it.disk)} / ${Formatters.bytes(it.diskLimit)}")
-                SettingsValueRow("已快取縮圖", "${it.count} 張")
+                SettingsValueRow(stringResource(R.string.memory_cache), "${Formatters.bytes(it.ram)} / ${Formatters.bytes(it.ramLimit)}")
+                SettingsValueRow(stringResource(R.string.disk_cache), "${Formatters.bytes(it.disk)} / ${Formatters.bytes(it.diskLimit)}")
+                SettingsValueRow(stringResource(R.string.cached_count), stringResource(R.string.image_count, it.count))
             }
-            Text("結束 App 時清除縮圖，若遭系統中止會在下次開啟時清除。保留掃描資訊與原始影片。",
+            Text(stringResource(R.string.cache_hint),
                 style = MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled = !clearing && stats != null, onClick = {
                 clearing = true
@@ -1295,9 +1337,9 @@ private fun SettingsScreen(
                         storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() }
                     } finally { clearing = false }
                 }
-            }) { Text(if (clearing) "清除中…" else "立即清除縮圖快取") }
+            }) { Text(if (clearing) stringResource(R.string.clearing) else stringResource(R.string.clear_cache)) }
         }
-        Text("提示：解除安裝或更新 App 不會由本程式主動刪除已完成輸出影片。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.keep_outputs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
 }
@@ -1326,30 +1368,30 @@ private fun RunProgressCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "影片正在合併中",
+                    stringResource(R.string.merge_title),
                     style = if (compact) MaterialTheme.typography.titleSmall
                     else MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "${state.completedJobs}/${state.totalJobs} 項",
+                    stringResource(R.string.job_count, state.completedJobs, state.totalJobs),
                     style = MaterialTheme.typography.bodySmall
                 )
                 TextButton(onClick = onStop) {
                     Icon(Icons.Default.Stop, null)
-                    Text("停止")
+                    Text(stringResource(R.string.stop))
                 }
             }
 
             if (!compact) {
                 Text(
-                    "請勿切換 App 或離開程式，以免工作中斷或造成輸出失敗。",
+                    stringResource(R.string.stay_in_app),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    "${state.status}　${state.completedJobs}/${state.totalJobs} 項",
+                    stringResource(R.string.job_status, state.status, state.completedJobs, state.totalJobs),
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
@@ -1365,7 +1407,7 @@ private fun RunProgressCard(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "整體工作進度 ${state.progressPercent}%",
+                    stringResource(R.string.overall, state.progressPercent),
                     style = MaterialTheme.typography.labelSmall
                 )
             } else {
@@ -1374,7 +1416,7 @@ private fun RunProgressCard(
 
             if (state.currentLabel.isNotBlank()) {
                 Text(
-                    "目前項目：${state.currentLabel}",
+                    stringResource(R.string.current_job, state.currentLabel),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall
@@ -1383,7 +1425,7 @@ private fun RunProgressCard(
 
             if (state.currentFile.isNotBlank()) {
                 Text(
-                    "目前檔案：${state.currentFile}",
+                    stringResource(R.string.current_file, state.currentFile),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall
@@ -1393,15 +1435,15 @@ private fun RunProgressCard(
             if (!compact) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        "總經過 ${Formatters.duration(state.elapsedMs)}",
+                        stringResource(R.string.elapsed, Formatters.duration(state.elapsedMs)),
                         style = MaterialTheme.typography.labelSmall
                     )
                     Text(
-                        "目前項目 ${Formatters.duration(state.currentJobElapsedMs)}",
+                        stringResource(R.string.job_time, Formatters.duration(state.currentJobElapsedMs)),
                         style = MaterialTheme.typography.labelSmall
                     )
                     Text(
-                        "輸出 ${Formatters.bytes(state.currentOutputBytes)}",
+                        stringResource(R.string.output_size, Formatters.bytes(state.currentOutputBytes)),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -1417,9 +1459,9 @@ private fun RunResultsCard(state: RunUiState) {
     val failures = state.results.count { it.status != ResultStatus.SUCCESS }
     AppCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("本次合併結果：${state.status}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("成功 $successes　失敗／停止 $failures　總經過 ${Formatters.duration(state.elapsedMs)}")
-            Text("輸出總大小：${Formatters.bytes(state.results.sumOf { it.outputBytes })}")
+            Text(stringResource(R.string.merge_result, state.status), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.results_summary, successes, failures, Formatters.duration(state.elapsedMs)))
+            Text(stringResource(R.string.total_output, Formatters.bytes(state.results.sumOf { it.outputBytes })))
             state.results.forEach { result ->
                 Divider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1431,7 +1473,7 @@ private fun RunResultsCard(state: RunUiState) {
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(result.label, fontWeight = FontWeight.Medium)
-                        Text(result.outputName ?: "沒有正式輸出檔名", style = MaterialTheme.typography.bodySmall)
+                        Text(result.outputName ?: stringResource(R.string.no_output_name), style = MaterialTheme.typography.bodySmall)
                         Text(result.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -1439,8 +1481,8 @@ private fun RunResultsCard(state: RunUiState) {
             state.errorDetails?.let { details ->
                 OutlinedButton(onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("影片合併錯誤資訊", details))
-                }) { Text("複製錯誤資訊") }
+                    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.merge_error), details))
+                }) { Text(stringResource(R.string.copy_error)) }
             }
         }
     }

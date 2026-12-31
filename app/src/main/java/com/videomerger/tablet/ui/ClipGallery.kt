@@ -1,5 +1,8 @@
 package com.videomerger.tablet.ui
 
+import com.videomerger.tablet.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -23,11 +26,11 @@ import com.videomerger.tablet.model.Turn
 import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.util.Formatters
 
-internal val Turn.label get() = when (this) {
-    Turn.NONE -> "原始"
-    Turn.LEFT -> "左轉 90°"
-    Turn.RIGHT -> "右轉 90°"
-    Turn.HALF -> "旋轉 180°"
+internal val Turn.label: String @Composable get() = when (this) {
+    Turn.NONE -> stringResource(R.string.original)
+    Turn.LEFT -> stringResource(R.string.left)
+    Turn.RIGHT -> stringResource(R.string.right)
+    Turn.HALF -> stringResource(R.string.half)
 }
 
 @Composable
@@ -37,7 +40,7 @@ internal fun ModeSwitch(grid: Boolean, change: (Boolean) -> Unit) {
             Surface(onClick = { change(mode) }, shape = RoundedCornerShape(20.dp),
                 color = if (grid == mode) MaterialTheme.colorScheme.primary else Color.Transparent,
                 contentColor = if (grid == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) {
-                Text(if (mode) "縮圖模式" else "清單模式", Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                Text(if (mode) stringResource(R.string.grid) else stringResource(R.string.list_mode), Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -52,9 +55,9 @@ internal fun Frame(clip: VideoClip, turn: Turn) {
         if (bitmap != null) {
             val sideways = turn == Turn.LEFT || turn == Turn.RIGHT
             val bounds = if (sideways) Modifier.requiredSize(maxHeight, maxWidth) else Modifier.fillMaxSize()
-            Image(bitmap.asImageBitmap(), "影片方向預覽", bounds.rotate(turn.clockwise.toFloat()))
+            Image(bitmap.asImageBitmap(), stringResource(R.string.orientation_preview), bounds.rotate(turn.clockwise.toFloat()))
         } else {
-            Text(if (preview == null) "讀取中" else "無法取得預覽", color = Color.White)
+            Text(if (preview == null) stringResource(R.string.loading) else stringResource(R.string.no_preview), color = Color.White)
         }
     }
 }
@@ -104,7 +107,7 @@ private fun ClipTile(
                 Frame(clip, clip.turn)
                 if (portrait) {
                     Icon(
-                        Icons.Default.Error, contentDescription = "直式影片，請確認旋轉方向",
+                        Icons.Default.Error, contentDescription = stringResource(R.string.portrait_warning),
                         tint = warningRed,
                         modifier = Modifier.align(Alignment.TopEnd).padding(7.dp)
                             .size(28.dp).background(Color.White, CircleShape)
@@ -113,7 +116,7 @@ private fun ClipTile(
                 if (remove != null) {
                     IconButton(onClick = remove, modifier = Modifier.align(Alignment.TopStart),
                         colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = .65f))) {
-                        Icon(Icons.Default.Delete, "從清單移除", tint = Color.White)
+                        Icon(Icons.Default.Delete, stringResource(R.string.remove_from_list), tint = Color.White)
                     }
                 } else Checkbox(checked, toggle, modifier = Modifier.align(Alignment.TopStart),
                     colors = CheckboxDefaults.colors(uncheckedColor = Color.White, checkedColor = Color(0xFF1463DC), checkmarkColor = Color.White))

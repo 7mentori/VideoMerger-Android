@@ -1,5 +1,8 @@
 package com.videomerger.tablet.ui
 
+import com.videomerger.tablet.R
+import androidx.compose.ui.res.stringResource
+
 import android.net.Uri
 import android.view.TextureView
 import androidx.compose.foundation.*
@@ -149,7 +152,7 @@ internal fun PreviewPlayer(
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         Text("${index + 1} / ${queue.clips.size}")
-                        IconButton(onClick = close) { Icon(Icons.Default.Close, "取消並關閉") }
+                        IconButton(onClick = close) { Icon(Icons.Default.Close, stringResource(R.string.dismiss_preview)) }
                     }
                     Row(Modifier.height(videoHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
@@ -168,10 +171,10 @@ internal fun PreviewPlayer(
                                     if (poster != null) Image(poster.asImageBitmap(), null, bounds)
                                 }
                             }
-                            if (failed) Text("無法播放，請檢查影片格式或來源連線", color = Color.White,
+                            if (failed) Text(stringResource(R.string.playback_error), color = Color.White,
                                 modifier = Modifier.background(Color.Black.copy(alpha = .7f)).padding(10.dp))
                             else if (!ready) CircularProgressIndicator(color = Color.White)
-                            else if (!playing) Icon(Icons.Default.PlayCircle, "播放", tint = Color.White,
+                            else if (!playing) Icon(Icons.Default.PlayCircle, stringResource(R.string.play), tint = Color.White,
                                 modifier = Modifier.size(58.dp))
                         }
                         if (wide) {
@@ -188,19 +191,19 @@ internal fun PreviewPlayer(
                         Text(Formatters.duration(duration), style = MaterialTheme.typography.labelMedium)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        IconButton(onClick = { index-- }, enabled = index > 0) { Icon(Icons.Default.SkipPrevious, "上一部") }
+                        IconButton(onClick = { index-- }, enabled = index > 0) { Icon(Icons.Default.SkipPrevious, stringResource(R.string.previous)) }
                         IconButton(onClick = { seek(position - 5000) }, enabled = !failed && canSeek) {
-                            Icon(Icons.Default.Replay5, "倒退 5 秒")
+                            Icon(Icons.Default.Replay5, stringResource(R.string.rewind))
                         }
                         IconButton(onClick = ::toggle, enabled = !failed) {
-                            Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, if (playing) "暫停" else "播放")
+                            Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, if (playing) stringResource(R.string.pause) else stringResource(R.string.play))
                         }
                         IconButton(onClick = { seek(position + 5000) }, enabled = !failed && canSeek) {
-                            Icon(Icons.Default.Forward5, "快轉 5 秒")
+                            Icon(Icons.Default.Forward5, stringResource(R.string.forward))
                         }
-                        IconButton(onClick = { index++ }, enabled = index < queue.clips.lastIndex) { Icon(Icons.Default.SkipNext, "下一部") }
+                        IconButton(onClick = { index++ }, enabled = index < queue.clips.lastIndex) { Icon(Icons.Default.SkipNext, stringResource(R.string.next_clip)) }
                         IconButton(onClick = { muted = !muted; player.volume = if (muted) 0f else 1f }) {
-                            Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, if (muted) "取消靜音" else "靜音")
+                            Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, if (muted) stringResource(R.string.unmute) else stringResource(R.string.mute))
                         }
                     }
                     if (!wide) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -211,18 +214,18 @@ internal fun PreviewPlayer(
                             TextButton(onClick = {
                                 if (removed.remove(clip.uri) == null) removed[clip.uri] = true
                             }, modifier = Modifier.weight(1f)) {
-                                Text(if (clip.uri in removed) "復原移除" else "從清單移除",
+                                Text(if (clip.uri in removed) stringResource(R.string.undo_remove) else stringResource(R.string.remove_from_list),
                                     color = MaterialTheme.colorScheme.error)
                             }
                         } else {
                             Checkbox(includes[clip.uri] ?: (clip.uri.toString() in selected), { includes[clip.uri] = it })
-                            Text("加入合併", Modifier.weight(1f))
+                            Text(stringResource(R.string.include), Modifier.weight(1f))
                         }
-                        TextButton(onClick = close) { Text("取消") }
+                        TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
                         Button(onClick = {
                             viewModel.applyPreview(queue.date, turns, includes, removed.keys)
                             close()
-                        }) { Text(if (removed.isEmpty()) "套用" else "套用並移除 ${removed.size} 部") }
+                        }) { Text(if (removed.isEmpty()) stringResource(R.string.apply_changes) else stringResource(R.string.apply_remove, removed.size)) }
                     }
                 }
             }

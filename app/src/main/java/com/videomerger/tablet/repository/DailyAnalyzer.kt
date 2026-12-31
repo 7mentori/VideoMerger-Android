@@ -1,6 +1,9 @@
 
 package com.videomerger.tablet.repository
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import android.net.Uri
 import com.videomerger.tablet.media.VideoInspector
@@ -25,7 +28,7 @@ class DailyAnalyzer(private val context: Context) {
     ): DailyAnalysis {
         if (!sourceRepository.canReadTree(treeUri)) {
             throw SecurityException(
-                "來源資料夾目前無法存取。請確認記憶卡已連接，再重新選擇來源資料夾。"
+                localized(R.string.folder_lost)
             )
         }
 
@@ -33,7 +36,7 @@ class DailyAnalyzer(private val context: Context) {
             sourceRepository.listFirstLevelMp4(treeUri)
         } catch (error: Exception) {
             throw SecurityException(
-                "無法讀取來源資料夾：${error.message ?: "存取失敗"}",
+                localized(R.string.folder_error, error.message ?: localized(R.string.access_failed)),
                 error
             )
         }
@@ -57,7 +60,7 @@ class DailyAnalyzer(private val context: Context) {
                 if (parsed == null) {
                     abnormal += ScanIssue(
                         name = child.name,
-                        reason = "檔名不符合指定格式",
+                        reason = localized(R.string.invalid_name),
                         uri = child.uri
                     )
                     continue
@@ -69,17 +72,17 @@ class DailyAnalyzer(private val context: Context) {
 
                 val issue = when {
                     !inspection.isReadable ->
-                        inspection.error ?: "MP4 檔案無法讀取"
+                        inspection.error ?: localized(R.string.unreadable_mp4)
 
                     !inspection.hasVideo ->
-                        "找不到影片軌道"
+                        localized(R.string.no_video)
 
                     !inspection.hasAudio ->
-                        "已跳過－無音訊"
+                        localized(R.string.skipped_audio)
 
                     inspection.frameRate == null ||
                         inspection.frameRate <= 0 ->
-                        "無法判讀影片 FPS"
+                        localized(R.string.unknown_fps)
 
                     else -> null
                 }
@@ -136,8 +139,9 @@ class DailyAnalyzer(private val context: Context) {
 
             if (hasMixedFrameRates) {
                 skipped += ScanIssue(
-                    name = "當日影片",
-                    reason = "同一天影片 FPS 不一致：${frameRates.joinToString("、")} FPS"
+                    name = localized(R.string.day_clips),
+                    isDayIssue = true,
+                    reason = localized(R.string.day_fps_detail, frameRates.joinToString(", "))
                 )
             }
 
@@ -155,15 +159,15 @@ class DailyAnalyzer(private val context: Context) {
 
         val warnings = buildList {
             if (groups.isEmpty() && abnormal.isEmpty()) {
-                add("沒有符合條件的影片")
+                add(localized(R.string.no_clips))
             }
 
             if (groups.any { it.validCount < 2 }) {
-                add("部分日期的有效影片少於兩部，無法合併")
+                add(localized(R.string.few_dates))
             }
 
             if (groups.any { it.hasIneligibleFiles }) {
-                add("部分日期的影片 FPS 不一致，無法合併")
+                add(localized(R.string.mixed_dates))
             }
         }
 

@@ -1,5 +1,8 @@
 package com.videomerger.tablet.ui
 
+import com.videomerger.tablet.R
+import androidx.compose.ui.res.stringResource
+
 import android.graphics.Bitmap
 import com.videomerger.tablet.media.ThumbnailCache
 import androidx.compose.foundation.Image
@@ -41,15 +44,15 @@ internal fun PortraitControls(clip: VideoClip, onTurn: (Turn) -> Unit) = key(cli
         Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
             val bitmap = preview?.getOrNull()
             if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), "影片方向預覽",
+                Image(bitmap.asImageBitmap(), stringResource(R.string.orientation_preview),
                     Modifier.fillMaxSize().rotate(clip.turn.clockwise.toFloat()))
             } else {
-                Text(if (preview == null) "讀取中" else "無法取得預覽")
+                Text(if (preview == null) stringResource(R.string.loading) else stringResource(R.string.no_preview))
             }
         }
         Column(Modifier.padding(start = 12.dp)) {
-            Text("直式 ${clip.displaySize.width} × ${clip.displaySize.height}")
-            for ((turn, label) in listOf(Turn.LEFT to "往左 90 度", Turn.RIGHT to "往右 90 度")) {
+            Text(stringResource(R.string.portrait_size, clip.displaySize.width, clip.displaySize.height))
+            for ((turn, label) in listOf(Turn.LEFT to stringResource(R.string.rotate_left), Turn.RIGHT to stringResource(R.string.rotate_right))) {
                 FilterChip(selected = clip.turn == turn, label = { Text(label) },
                     onClick = { onTurn(if (clip.turn == turn) Turn.NONE else turn) })
             }

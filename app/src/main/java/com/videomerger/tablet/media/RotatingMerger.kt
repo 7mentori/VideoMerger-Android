@@ -1,5 +1,8 @@
 package com.videomerger.tablet.media
 
+import com.videomerger.tablet.R
+import com.videomerger.tablet.localized
+
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.media3.common.MediaItem
@@ -29,7 +32,7 @@ internal class RotatingMerger(private val context: Context) {
         val composition = Composition.Builder(EditedMediaItemSequence(items)).build()
         val temp = File.createTempFile("rotation-", ".mp4", context.cacheDir)
         try {
-            status("旋轉並重新編碼")
+            status(localized(R.string.transcoding))
             runBlocking {
                 withContext(Dispatchers.Main) {
                     val done = CompletableDeferred<Unit>()
@@ -50,7 +53,7 @@ internal class RotatingMerger(private val context: Context) {
                         while (!done.isCompleted) {
                             checkStop()
                             if (transformer.getProgress(progress) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                                status("旋轉並重新編碼 ${progress.progress}%")
+                                status(localized(R.string.transcoding_progress, progress.progress))
                             }
                             delay(400)
                         }
@@ -62,9 +65,9 @@ internal class RotatingMerger(private val context: Context) {
             }
             checkStop()
             check(temp.length() > 0 && temp.usableSpace >= temp.length()) {
-                "旋轉輸出為空或剩餘空間不足"
+                localized(R.string.empty_rotation)
             }
-            status("寫入旋轉後的影片")
+            status(localized(R.string.writing_rotation))
             temp.inputStream().use { input ->
                 ParcelFileDescriptor.AutoCloseOutputStream(output.dup()).use { stream ->
                     val buffer = ByteArray(1024 * 1024)

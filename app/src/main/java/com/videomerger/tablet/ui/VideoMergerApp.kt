@@ -16,10 +16,8 @@ import android.content.pm.PackageManager
 import android.provider.DocumentsContract
 import android.app.Activity.RESULT_OK
 import android.net.Uri
-import androidx.compose.ui.graphics.Color as Palette
 import androidx.compose.foundation.shape.RoundedCornerShape as Rounded
 import androidx.compose.foundation.BorderStroke as Stroke
-import androidx.compose.material3.Shapes as AppShapes
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -55,6 +53,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.VideoFile
+import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.VideoSettings
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
@@ -62,11 +77,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -95,8 +108,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -237,54 +248,27 @@ private fun MergerContent(viewModel: MainViewModel) {
         onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
-	val light = lightColorScheme(
-        onBackground = Palette(0xFF112746), surfaceVariant = Palette(0xFFE4EFFF),
-        surfaceContainer = Palette(0xFFF5F9FF), surfaceContainerHigh = Palette(0xFFEDF5FF),
-        surfaceContainerHighest = Palette(0xFFE2EEFF), surfaceTint = Palette(0xFF155FD5),
-        outlineVariant = Palette(0xFFD2E3FA), outline = Palette(0xFF607FA6),
-		primary = androidx.compose.ui.graphics.Color(0xFF155FD5),
-		onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		primaryContainer = androidx.compose.ui.graphics.Color(0xFFDBEBFF),
-		onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF103E83),
-		secondary = androidx.compose.ui.graphics.Color(0xFF2061AC),
-		onSecondary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		secondaryContainer = androidx.compose.ui.graphics.Color(0xFF155FD5),
-		onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		background = androidx.compose.ui.graphics.Color(0xFFEFF6FF),
-		surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-		onSurface = androidx.compose.ui.graphics.Color(0xFF112746),
-		onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF506785),
-		error = androidx.compose.ui.graphics.Color(0xFFBC343D)
-	)
-    val darkScheme = darkColorScheme(
-        background = Palette(0xFF091727), surface = Palette(0xFF10243B),
-        surfaceVariant = Palette(0xFF1A3653), primaryContainer = Palette(0xFF193F70),
-        onPrimaryContainer = Palette(0xFFE1EFFF), secondaryContainer = Palette(0xFF2359A7),
-        onSecondaryContainer = Palette.White, onPrimary = Palette(0xFF002D65),
-        outlineVariant = Palette(0xFF244261),
-        primary = androidx.compose.ui.graphics.Color(0xFFA9C8F4),
-        secondary = androidx.compose.ui.graphics.Color(0xFFB9CBE3)
-    )
-
-    MaterialTheme(colorScheme = if (dark) darkScheme else light,
-        shapes = AppShapes(small = Rounded(12.dp), medium = Rounded(16.dp), large = Rounded(22.dp))) {
+    MergerTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
 				val availableHeight = this.maxHeight
-                val wide = maxWidth >= 760.dp
+                val wide = maxWidth >= 760.dp && maxHeight >= 410.dp
                 if (wide) {
                     Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                         NavigationRail(
 							containerColor = MaterialTheme.colorScheme.surface
 						) {
-                            Spacer(Modifier.height(24.dp))
+                            if (availableHeight >= 478.dp) {
+                                Spacer(Modifier.height(20.dp))
+                                BrandMark(48.dp)
+                                Spacer(Modifier.height(22.dp))
+                            }
                             MainTab.entries.forEach { tab ->
                                 NavigationRailItem(
                                     selected = currentTab == tab,
                                     onClick = { currentTab = tab },
                                     icon = { TabIcon(tab) },
-                                    label = { Text(stringResource(tab.title)) }
+                                    label = { Text(stringResource(tab.title), fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Medium) }
                                 )
                             }
                         }
@@ -335,7 +319,7 @@ private fun MergerContent(viewModel: MainViewModel) {
                                         selected = currentTab == tab,
                                         onClick = { currentTab = tab },
                                         icon = { TabIcon(tab) },
-                                        label = { Text(stringResource(tab.title)) }
+                                        label = { Text(stringResource(tab.title), fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Medium) }
                                     )
                                 }
                             }
@@ -429,10 +413,10 @@ private fun MergerContent(viewModel: MainViewModel) {
 @Composable
 private fun TabIcon(tab: MainTab) {
     when (tab) {
-        MainTab.OVERVIEW -> Icon(Icons.Default.Home, contentDescription = null)
-        MainTab.DAILY -> Icon(Icons.Default.PlayArrow, contentDescription = null)
-        MainTab.CUSTOM -> Icon(Icons.Default.FolderOpen, contentDescription = null)
-        MainTab.SETTINGS -> Icon(Icons.Default.Settings, contentDescription = null)
+        MainTab.OVERVIEW -> Icon(Icons.Rounded.Dashboard, contentDescription = null)
+        MainTab.DAILY -> Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
+        MainTab.CUSTOM -> Icon(Icons.Rounded.VideoLibrary, contentDescription = null)
+        MainTab.SETTINGS -> Icon(Icons.Rounded.Tune, contentDescription = null)
     }
 }
 
@@ -505,7 +489,7 @@ private fun OverviewScreen(
 ) {
     val free = StorageSpace.availableBytes()
     Column(modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ScreenHeading(stringResource(R.string.overview), Icons.Default.Home)
+        OverviewBanner()
         var showAccessDetails by rememberSaveable { mutableStateOf(false) }
         var outputAccessible by remember { mutableStateOf<Boolean?>(null) }
         LaunchedEffect(sourceUri, busy) {
@@ -514,13 +498,13 @@ private fun OverviewScreen(
         val sourceCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AppCard(cardModifier) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.source_folder), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(if (sourceUri == null) stringResource(R.string.no_source) else sourceName, style = MaterialTheme.typography.bodyLarge)
+                    SectionLabel(stringResource(R.string.source_folder), Icons.Rounded.FolderOpen)
+                    Text(if (sourceUri == null) stringResource(R.string.no_source) else sourceName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.scan_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = onPickSource, enabled = !busy && !isAnalyzing) {
-                            Icon(Icons.Default.FolderOpen, null)
+                            Icon(Icons.Rounded.FolderOpen, null, Modifier.size(19.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(if (sourceUri == null) stringResource(R.string.pick_folder) else stringResource(R.string.change_folder))
                         }
@@ -540,7 +524,7 @@ private fun OverviewScreen(
         val accessCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AppCard(cardModifier) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.access), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    SectionLabel(stringResource(R.string.access), Icons.Rounded.VerifiedUser, MaterialTheme.colorScheme.tertiary)
                     StatusLine(when {
                         sourceUri == null -> stringResource(R.string.folder_unset)
                         sourceAccessible -> stringResource(R.string.folder_available)
@@ -579,13 +563,13 @@ private fun OverviewScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.total_clips), analysis?.scannedFileCount?.toString() ?: stringResource(R.string.not_scanned), Modifier.weight(1f))
-            MetricCard(stringResource(R.string.total_days), analysis?.groups?.size?.toString() ?: stringResource(R.string.not_scanned), Modifier.weight(1f))
+            MetricCard(Icons.Rounded.Movie, stringResource(R.string.total_clips), analysis?.scannedFileCount?.toString() ?: stringResource(R.string.not_scanned), Modifier.weight(1f))
+            MetricCard(Icons.Rounded.CalendarMonth, stringResource(R.string.total_days), analysis?.groups?.size?.toString() ?: stringResource(R.string.not_scanned), Modifier.weight(1f))
         }
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.internal_storage), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(Formatters.bytes(free), style = MaterialTheme.typography.headlineSmall)
+                SectionLabel(stringResource(R.string.internal_storage), Icons.Rounded.Storage)
+                Text(Formatters.bytes(free), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.storage_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -638,7 +622,7 @@ private fun DailyScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            ScreenHeading(stringResource(R.string.daily), Icons.Default.PlayArrow)
+            ScreenHeading(stringResource(R.string.daily), Icons.Rounded.CalendarMonth)
 
             OutlinedButton(
                 onClick = { viewModel.analyzeDaily() },
@@ -719,13 +703,13 @@ private fun DailyScreen(
             else -> {
                 AppCard(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(R.string.days_selected, selectedGroups.size, groups.size), fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.video_count, selectedClips.size), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.estimated, Formatters.bytes(selectedBytes)), fontWeight = FontWeight.SemiBold)
+                            SummaryValue(Icons.Rounded.CalendarMonth, stringResource(R.string.days_selected, selectedGroups.size, groups.size))
+                            SummaryValue(Icons.Rounded.Movie, stringResource(R.string.video_count, selectedClips.size))
+                            SummaryValue(Icons.Rounded.Storage, stringResource(R.string.estimated, Formatters.bytes(selectedBytes)))
                         }
                         Text(stringResource(R.string.space_estimate, Formatters.bytes(free), if (free == null) stringResource(R.string.unknown) else Formatters.bytes(free - selectedBytes)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -734,7 +718,7 @@ private fun DailyScreen(
                             selectedGroups.isEmpty() -> {
                                 Text(
                                     stringResource(R.string.pick_two),
-                                    color = MaterialTheme.colorScheme.error,
+                                    color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -765,6 +749,7 @@ private fun DailyScreen(
                     enabled = selectedGroups.isNotEmpty() && mismatch == null &&
                         canFit &&
                         !runState.isRunning,
+                    shape = Rounded(14.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
                 ) {
                     Icon(Icons.Default.PlayArrow, null)
@@ -935,7 +920,7 @@ private fun DailyGroupCard(
 		else -> ToggleableState.Indeterminate
 	}
 
-    AppCard(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth(), highlighted = selectedCount > 0) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				TriStateCheckbox(
@@ -953,6 +938,8 @@ private fun DailyGroupCard(
 				) {
                     Text(
                         Formatters.date(group.date),
+                        color = if (selectedCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
@@ -1120,7 +1107,7 @@ private fun CustomScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            ScreenHeading(stringResource(R.string.custom), Icons.Default.FolderOpen)
+            ScreenHeading(stringResource(R.string.custom), Icons.Rounded.VideoLibrary)
             Button(onClick = onPickFiles, enabled = !runState.isRunning && !isBusy) {
                 Icon(Icons.Default.FolderOpen, null)
                 Spacer(Modifier.width(6.dp))
@@ -1129,6 +1116,8 @@ private fun CustomScreen(
         }
         OutlinedTextField(
             value = fileName,
+            shape = Rounded(16.dp),
+            leadingIcon = { Icon(Icons.Rounded.VideoFile, null) },
             onValueChange = { fileName = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.filename)) },
@@ -1166,6 +1155,7 @@ private fun CustomScreen(
                     Button(
                         onClick = { onStart(fileName) },
                         enabled = valid.size >= 2 && formatIssue == null && canFit && !runState.isRunning && !isBusy,
+                        shape = Rounded(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.PlayArrow, null)
@@ -1231,7 +1221,7 @@ private fun LanguageSettings() {
     )
     var selected by remember(activity) { mutableStateOf(activity.languageTag()) }
     var expanded by remember { mutableStateOf(false) }
-    SettingsCard(stringResource(R.string.language)) {
+    SettingsCard(stringResource(R.string.language), Icons.Rounded.Translate) {
         Box {
             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(options.firstOrNull { it.first == selected }?.second ?: selected, Modifier.weight(1f))
@@ -1268,78 +1258,96 @@ private fun SettingsScreen(
     }
 
     Column(modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ScreenHeading(stringResource(R.string.settings), Icons.Default.Settings)
-        SettingsCard(stringResource(R.string.app_info)) {
-            SettingsValueRow(stringResource(R.string.app_title), stringResource(R.string.app_name))
-            SettingsValueRow(stringResource(R.string.app_version), BuildConfig.VERSION_NAME)
-            SettingsValueRow(stringResource(R.string.android_version), "${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）")
-        }
-        LanguageSettings()
-        SettingsCard(stringResource(R.string.appearance)) {
-            val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.dark_theme))
-                Switch(checked = dark, onCheckedChange = viewModel::updateTheme)
-            }
-            Text(stringResource(R.string.theme_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        SettingsCard(stringResource(R.string.feedback)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                val soundCount by viewModel.soundCount.collectAsStateWithLifecycle()
-                Text(stringResource(R.string.sound), Modifier.weight(1f))
-                FeedbackCountMenu(soundCount, stringResource(R.string.sound_unit), viewModel::updateSoundCount)
-                Switch(checked = soundEnabled, onCheckedChange = viewModel::updateSound)
-            }
-            val count by viewModel.vibrationCount.collectAsStateWithLifecycle()
-            var soundError by remember { mutableStateOf<String?>(null) }
-            var vibrationError by remember { mutableStateOf<String?>(null) }
-            Text(stringResource(R.string.volume_hint), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { soundError = viewModel.testSound() }) { Text(stringResource(R.string.test_sound)) }
-            soundError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Divider()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.vibration), Modifier.weight(1f))
-                FeedbackCountMenu(count, stringResource(R.string.vibration_unit), viewModel::updateVibrationCount)
-                Switch(checked = vibrationEnabled, onCheckedChange = viewModel::updateVibration)
-            }
-            OutlinedButton(onClick = { vibrationError = viewModel.testVibration() }) { Text(stringResource(R.string.test_vibration)) }
-            vibrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-        SettingsCard(stringResource(R.string.storage_usage)) {
-            SettingsValueRow(stringResource(R.string.install_size), Formatters.bytes(storageStats?.apkBytes))
-            SettingsValueRow(stringResource(R.string.private_size), Formatters.bytes(storageStats?.privateBytes))
-            SettingsValueRow(stringResource(R.string.cache_size), Formatters.bytes(storageStats?.cacheBytes))
-            SettingsValueRow(stringResource(R.string.other_size), Formatters.bytes(storageStats?.workDataBytes))
-            SettingsValueRow(stringResource(R.string.exports_size), Formatters.bytes(storageStats?.outputBytes))
-            SettingsValueRow(stringResource(R.string.free_storage), Formatters.bytes(storageStats?.freeBytes))
-            OutlinedButton(onClick = {
-                scope.launch { storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() } }
-            }) { Text(stringResource(R.string.recalculate)) }
-        }
-        SettingsCard(stringResource(R.string.thumbnail_cache)) {
-            val cache = viewModel.thumbnails
-            var stats by remember { mutableStateOf<com.videomerger.tablet.media.ThumbnailCache.Stats?>(null) }
-            var clearing by remember { mutableStateOf(false) }
-            LaunchedEffect(cache) { stats = cache.stats() }
-            stats?.let {
-                SettingsValueRow(stringResource(R.string.memory_cache), "${Formatters.bytes(it.ram)} / ${Formatters.bytes(it.ramLimit)}")
-                SettingsValueRow(stringResource(R.string.disk_cache), "${Formatters.bytes(it.disk)} / ${Formatters.bytes(it.diskLimit)}")
-                SettingsValueRow(stringResource(R.string.cached_count), stringResource(R.string.image_count, it.count))
-            }
-            Text(stringResource(R.string.cache_hint),
-                style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !clearing && stats != null, onClick = {
-                clearing = true
-                scope.launch {
-                    try {
-                        cache.clear()
-                        stats = cache.stats()
-                        storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() }
-                    } finally { clearing = false }
+        ScreenHeading(stringResource(R.string.settings), Icons.Rounded.Tune)
+        val preferences: @Composable () -> Unit = {
+            LanguageSettings()
+            SettingsCard(stringResource(R.string.appearance), Icons.Rounded.Palette) {
+                val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.dark_theme))
+                    Switch(checked = dark, onCheckedChange = viewModel::updateTheme)
                 }
-            }) { Text(if (clearing) stringResource(R.string.clearing) else stringResource(R.string.clear_cache)) }
+                Text(stringResource(R.string.theme_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SettingsCard(stringResource(R.string.feedback), Icons.Rounded.Notifications) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    val soundCount by viewModel.soundCount.collectAsStateWithLifecycle()
+                    Text(stringResource(R.string.sound), Modifier.weight(1f))
+                    FeedbackCountMenu(soundCount, stringResource(R.string.sound_unit), viewModel::updateSoundCount)
+                    Switch(checked = soundEnabled, onCheckedChange = viewModel::updateSound)
+                }
+                val count by viewModel.vibrationCount.collectAsStateWithLifecycle()
+                var soundError by remember { mutableStateOf<String?>(null) }
+                var vibrationError by remember { mutableStateOf<String?>(null) }
+                Text(stringResource(R.string.volume_hint), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { soundError = viewModel.testSound() }) { Text(stringResource(R.string.test_sound)) }
+                soundError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Divider()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.vibration), Modifier.weight(1f))
+                    FeedbackCountMenu(count, stringResource(R.string.vibration_unit), viewModel::updateVibrationCount)
+                    Switch(checked = vibrationEnabled, onCheckedChange = viewModel::updateVibration)
+                }
+                OutlinedButton(onClick = { vibrationError = viewModel.testVibration() }) { Text(stringResource(R.string.test_vibration)) }
+                vibrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
         }
-        Text(stringResource(R.string.keep_outputs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val storage: @Composable () -> Unit = {
+            SettingsCard(stringResource(R.string.app_info), Icons.Rounded.Info) {
+                SettingsValueRow(stringResource(R.string.app_title), stringResource(R.string.app_name))
+                SettingsValueRow(stringResource(R.string.app_version), BuildConfig.VERSION_NAME)
+                SettingsValueRow(stringResource(R.string.android_version), "${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）")
+            }
+            SettingsCard(stringResource(R.string.storage_usage), Icons.Rounded.Storage) {
+                SettingsValueRow(stringResource(R.string.install_size), Formatters.bytes(storageStats?.apkBytes))
+                SettingsValueRow(stringResource(R.string.private_size), Formatters.bytes(storageStats?.privateBytes))
+                SettingsValueRow(stringResource(R.string.cache_size), Formatters.bytes(storageStats?.cacheBytes))
+                SettingsValueRow(stringResource(R.string.other_size), Formatters.bytes(storageStats?.workDataBytes))
+                SettingsValueRow(stringResource(R.string.exports_size), Formatters.bytes(storageStats?.outputBytes))
+                SettingsValueRow(stringResource(R.string.free_storage), Formatters.bytes(storageStats?.freeBytes))
+                OutlinedButton(onClick = {
+                    scope.launch { storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() } }
+                }) { Text(stringResource(R.string.recalculate)) }
+            }
+            SettingsCard(stringResource(R.string.thumbnail_cache), Icons.Rounded.PhotoLibrary) {
+                val cache = viewModel.thumbnails
+                var stats by remember { mutableStateOf<com.videomerger.tablet.media.ThumbnailCache.Stats?>(null) }
+                var clearing by remember { mutableStateOf(false) }
+                LaunchedEffect(cache) { stats = cache.stats() }
+                stats?.let {
+                    SettingsValueRow(stringResource(R.string.memory_cache), "${Formatters.bytes(it.ram)} / ${Formatters.bytes(it.ramLimit)}")
+                    SettingsValueRow(stringResource(R.string.disk_cache), "${Formatters.bytes(it.disk)} / ${Formatters.bytes(it.diskLimit)}")
+                    SettingsValueRow(stringResource(R.string.cached_count), stringResource(R.string.image_count, it.count))
+                }
+                Text(stringResource(R.string.cache_hint),
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(enabled = !clearing && stats != null, onClick = {
+                    clearing = true
+                    scope.launch {
+                        try {
+                            cache.clear()
+                            stats = cache.stats()
+                            storageStats = withContext(Dispatchers.IO) { viewModel.appStorageStats() }
+                        } finally { clearing = false }
+                    }
+                }) { Text(if (clearing) stringResource(R.string.clearing) else stringResource(R.string.clear_cache)) }
+            }
+            Text(stringResource(R.string.keep_outputs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val spacing = Arrangement.spacedBy(12.dp)
+            if (maxWidth >= 760.dp) {
+                Row(horizontalArrangement = spacing) {
+                    Column(Modifier.weight(1f), verticalArrangement = spacing) { preferences() }
+                    Column(Modifier.weight(1f), verticalArrangement = spacing) { storage() }
+                }
+            } else {
+                Column(verticalArrangement = spacing) {
+                    preferences()
+                    storage()
+                }
+            }
+        }
     }
 
 }
@@ -1492,7 +1500,7 @@ private fun RunResultsCard(state: RunUiState) {
 private fun SummaryCard(title: String, rows: List<Pair<String, String>>, warning: String?) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            SectionLabel(title, Icons.Rounded.VideoSettings)
             rows.forEach { (label, value) -> SettingsValueRow(label, value) }
             if (warning != null) Text(warning, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
@@ -1501,21 +1509,10 @@ private fun SummaryCard(title: String, rows: List<Pair<String, String>>, warning
 
 
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-
-    ) {
-        Column(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
+private fun SettingsCard(title: String, icon: ImageVector, content: @Composable () -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            SectionLabel(title, icon)
             content()
         }
     }
@@ -1532,11 +1529,12 @@ private fun SettingsValueRow(label: String, value: String) {
 }
 
 @Composable
-private fun MetricCard(label: String, value: String, modifier: Modifier = Modifier) {
-    AppCard(modifier, MaterialTheme.colorScheme.primaryContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+private fun MetricCard(icon: ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
+    AppCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionLabel(label, icon)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -1547,7 +1545,7 @@ private fun StatusLine(text: String, positive: Boolean) {
         Icon(
             if (positive) Icons.Default.CheckCircle else Icons.Default.Info,
             contentDescription = null,
-            tint = if (positive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            tint = if (positive) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(7.dp))
@@ -1559,6 +1557,7 @@ private fun StatusLine(text: String, positive: Boolean) {
 private fun EmptyState(title: String, description: String) {
     AppCard(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.Collections, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1599,13 +1598,15 @@ private fun AppCard(
     modifier: Modifier = Modifier,
     containerColor: androidx.compose.ui.graphics.Color =
         MaterialTheme.colorScheme.surface,
+    highlighted: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     Card(
         modifier = modifier,
-        shape = Rounded(20.dp),
-        border = Stroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = Rounded(18.dp),
+        border = if (highlighted) Stroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            else Stroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         ),
@@ -1635,8 +1636,8 @@ private fun FeedbackCountMenu(count: Int, unit: String, onSelect: (Int) -> Unit)
 @Composable
 private fun ScreenHeading(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = Rounded(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(icon, null, Modifier.padding(10.dp).size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Surface(shape = Rounded(14.dp), color = MaterialTheme.colorScheme.primary) {
+            Icon(icon, null, Modifier.padding(10.dp).size(22.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }

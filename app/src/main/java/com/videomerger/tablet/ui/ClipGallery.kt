@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.ViewList
 import com.videomerger.tablet.model.Turn
 import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.util.Formatters
@@ -40,8 +43,12 @@ internal fun ModeSwitch(grid: Boolean, change: (Boolean) -> Unit) {
             Surface(onClick = { change(mode) }, shape = RoundedCornerShape(20.dp),
                 color = if (grid == mode) MaterialTheme.colorScheme.primary else Color.Transparent,
                 contentColor = if (grid == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) {
-                Text(if (mode) stringResource(R.string.grid) else stringResource(R.string.list_mode), Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (mode) Icons.Rounded.GridView else Icons.Rounded.ViewList, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (mode) stringResource(R.string.grid) else stringResource(R.string.list_mode),
+                        style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
@@ -101,7 +108,7 @@ private fun ClipTile(
         else -> BorderStroke(1.dp, colors.outlineVariant)
     }
     Surface(onClick = open, modifier = modifier, shape = RoundedCornerShape(14.dp),
-        color = colors.surface, border = border) {
+        color = if (checked) colors.primaryContainer else colors.surface, border = border) {
         Column(Modifier.padding(6.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(11.dp))) {
                 Frame(clip, clip.turn)
@@ -118,7 +125,8 @@ private fun ClipTile(
                         colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = .65f))) {
                         Icon(Icons.Default.Delete, stringResource(R.string.remove_from_list), tint = Color.White)
                     }
-                } else Checkbox(checked, toggle, modifier = Modifier.align(Alignment.TopStart),
+                } else Checkbox(checked, toggle, modifier = Modifier.align(Alignment.TopStart)
+                    .background(Brush.radialGradient(listOf(Color.Black.copy(.50f), Color.Transparent))),
                     colors = CheckboxDefaults.colors(uncheckedColor = Color.White, checkedColor = Color(0xFF1463DC), checkmarkColor = Color.White))
                 Text(Formatters.duration(clip.durationUs / 1000L),
                     Modifier.align(Alignment.BottomEnd).padding(5.dp).background(Color.Black.copy(alpha = .76f),
@@ -126,7 +134,10 @@ private fun ClipTile(
                     color = Color.White, style = MaterialTheme.typography.labelSmall)
             }
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text((index + 1).toString().padStart(2, '0'), color = colors.primary, fontWeight = FontWeight.Bold)
+                Text((index + 1).toString().padStart(2, '0'),
+                    Modifier.background(colors.primary.copy(alpha = .11f), RoundedCornerShape(7.dp))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    color = colors.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(7.dp))
                 Text(clip.displayName.removeSuffix(".mp4").removePrefix("VID_").substringAfter('_'),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

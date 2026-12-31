@@ -1,0 +1,92 @@
+<div align="center">
+
+# Unir vídeos · Video Merger
+
+[繁體中文](../README.md)  ·  [简体中文](README.zh-CN.md)  ·  [English](README.en.md)  ·  [日本語](README.ja.md)  ·  [한국어](README.ko.md)  ·  [Français](README.fr.md)  ·  **Español**
+
+Convierte los MP4 de la tarjeta de memoria en un vídeo por día o elige tus mejores tomas, ordénalas y corrige su orientación. Todo se procesa en tu teléfono o tableta Android sin modificar los originales.
+
+**[↓ Descargar APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[Notas de la versión y SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+
+</div>
+
+![Vista Daily con grupos por fecha, miniaturas y aviso de vídeo vertical](images/en/daily.png)
+
+_Capturas reales de la versión 1.0.5 en un emulador de Android 15. La guía en español muestra la interfaz en inglés con paisajes sintéticos creados para la demostración._
+
+## Instalación e idioma
+
+1. En Android 12 o posterior, descarga **VideoMerger-v1.0.5.apk**. Los archivos Source code están destinados al desarrollo.
+2. Abre el APK. Si Android pide permiso para instalarlo, comprueba el origen y autoriza solo el navegador o gestor de archivos utilizado. Puedes retirar el permiso después.
+3. En **Settings → Language** elige inglés, chino tradicional, chino simplificado, japonés o el idioma del sistema. En dispositivos en español se usa el inglés por defecto. Permite las notificaciones cuando se soliciten para seguir el progreso.
+
+## De la tarjeta al vídeo final
+
+### Inicio y unión por día
+
+Conecta la cámara o el lector de tarjetas. En **Overview**, elige la **carpeta que contiene directamente los MP4** y permite la lectura. Comprueba el acceso y pulsa **Scan**. Despliega una fecha, cambia entre Grid y List, marca al menos dos vídeos y pulsa **Start merge**. Las fechas más recientes aparecen primero. Invertir el orden de las fechas no cambia la secuencia de cada día. Se admiten los dos formatos de nombre del ejemplo.
+
+```text
+Movies/Alpine/
+├── VID_20261217_083020_001.mp4
+├── VID_20261217_093020_00_002.mp4
+└── VID_20261218_103020_003.mp4
+```
+
+### Selección personalizada
+
+Para otros nombres, vídeos de varios días o resoluciones distintas de 4K, abre **Custom → Add videos**. Escribe un nombre de salida sin extensión. Mantén pulsado un vídeo y arrástralo para cambiar el orden. Revisa el resumen y pulsa **Start custom merge**.
+
+| Inicio y unión por día | Selección personalizada |
+| :---: | :---: |
+| ![Carpeta de origen, permiso de lectura y resultados del análisis](images/en/overview.png) | ![Lista personalizada con cuatro vídeos de dos días distintos](images/en/custom.png) |
+
+### Reproducción y giro
+
+Pulsa una miniatura para reproducir, mover la barra, saltar cinco segundos o cambiar de vídeo. Un borde rojo y un signo de exclamación indican un vídeo vertical. Elige 90° a la izquierda o derecha, o 180°, y pulsa **Apply**. Comprueba visualmente si hay vídeos horizontales boca abajo.
+
+> En el vídeo 5, el cielo aparece a la derecha. Abre la miniatura, elige **Left 90°** y marca **Include in merge**. Comprueba que el cielo quede arriba antes de aplicar el cambio.
+
+### Ajustes y avisos de finalización
+
+En **Settings** puedes activar el tema oscuro y configurar y probar por separado entre 1 y 10 tonos o vibraciones. El sonido usa el volumen multimedia. La vibración requiere hardware compatible. También puedes consultar el espacio libre y borrar la caché de miniaturas sin eliminar los originales.
+
+| Reproducción y giro | Ajustes y avisos de finalización |
+| :---: | :---: |
+| ![Vista previa del vídeo 5 girado 90° a la izquierda con la barra de reproducción](images/en/preview.png) | ![Ajustes de idioma, tema oscuro, sonido y vibración](images/en/settings.png) |
+
+## Resultados y límites
+
+- Los vídeos se guardan en `Movies/VideoMerger/`. Se añade un número para evitar sobrescrituras. Una interrupción puede dejar un archivo parcial.
+- Daily solo analiza el primer nivel de la carpeta. Omite archivos que no sean MP4, sin audio o ilegibles. Usa Custom para MP4 con otros nombres.
+- Ambos modos admiten resoluciones distintas de 4K. Cada salida requiere dos vídeos como mínimo con audio, los mismos FPS e idéntica resolución después del giro. La unión directa requiere formatos de vídeo y audio compatibles.
+- Al girar un solo vídeo se recodifican todos los seleccionados del grupo. El audio debe seguir siendo compatible. Reserva espacio adicional, mantén conectada la tarjeta y deja la aplicación en primer plano hasta que termine.
+- Si las marcas de tiempo retroceden, conserva los originales. Convierte los clips afectados en copias MP4 compatibles con marcas de tiempo crecientes y vuelve a intentarlo.
+
+<details>
+<summary>Nombre y tamaño del archivo tras la unión por día</summary>
+
+![Nombre y tamaño del archivo tras la unión por día](images/en/result.png)
+
+</details>
+
+<details>
+<summary><strong>Compilar desde el código fuente</strong></summary>
+
+Instala JDK 17 o posterior, Android SDK 37 y Gradle. Esta versión se compiló con Gradle 9.7.0. Ejecuta los comandos desde la raíz del proyecto. Los APK se guardan en `app/build/outputs/apk/`.
+
+```sh
+gradle :app:testDebugUnitTest :app:assembleDebug
+gradle :app:assembleRelease
+```
+
+Para firmar la versión, guarda las propiedades en `~/.gradle/gradle.properties` de tu usuario. No subas claves ni contraseñas al repositorio.
+
+```properties
+RELEASE_STORE_FILE=/path/to/VideoMerger-release.jks
+RELEASE_STORE_PASSWORD=<store-password>
+RELEASE_KEY_ALIAS=<key-alias>
+RELEASE_KEY_PASSWORD=<key-password>
+```
+
+</details>

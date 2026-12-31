@@ -1,0 +1,92 @@
+<div align="center">
+
+# Fusion de vidéos · Video Merger
+
+[繁體中文](../README.md)  ·  [简体中文](README.zh-CN.md)  ·  [English](README.en.md)  ·  [日本語](README.ja.md)  ·  [한국어](README.ko.md)  ·  **Français**  ·  [Español](README.es.md)
+
+Regroupez les MP4 de votre carte mémoire par jour de tournage ou composez un montage en choisissant les séquences, leur ordre et leur orientation. Tout se passe sur votre téléphone ou tablette Android, sans modifier les originaux.
+
+**[↓ Télécharger l’APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[Notes de version et SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+
+</div>
+
+![Vue Daily avec dates, vignettes et avertissement sur une vidéo verticale](images/en/daily.png)
+
+_Captures réelles de la version 1.0.5 sur un émulateur Android 15. Le guide français illustre l’interface anglaise avec des paysages de synthèse créés pour la démonstration._
+
+## Installation et langue
+
+1. Sur Android 12 ou version ultérieure, téléchargez **VideoMerger-v1.0.5.apk**. Les archives Source code sont destinées au développement.
+2. Ouvrez l’APK. Si Android demande une autorisation, vérifiez la provenance du fichier et autorisez uniquement le navigateur ou le gestionnaire de fichiers utilisé. Vous pouvez retirer cette autorisation après installation.
+3. Dans **Settings → Language**, choisissez l’anglais, le chinois traditionnel ou simplifié, le japonais ou la langue du système. Sur un appareil en français, l’interface utilise l’anglais par défaut. Autorisez les notifications pour suivre la progression.
+
+## De la carte mémoire au fichier final
+
+### Accueil et fusion par jour
+
+Branchez la caméra ou le lecteur de carte. Dans **Overview**, choisissez le **dossier qui contient directement les MP4** et autorisez la lecture. Vérifiez les accès, puis touchez **Scan**. Dépliez une date, choisissez Grid ou List, cochez au moins deux vidéos et touchez **Start merge**. Les dates récentes apparaissent en premier. Inverser ce tri ne change pas l’ordre des clips du jour. Les deux formats de nom ci-dessous sont reconnus.
+
+```text
+Movies/Alpine/
+├── VID_20261217_083020_001.mp4
+├── VID_20261217_093020_00_002.mp4
+└── VID_20261218_103020_003.mp4
+```
+
+### Sélection personnalisée
+
+Pour d’autres noms de fichiers, des vidéos de plusieurs jours ou des résolutions autres que la 4K, ouvrez **Custom → Add videos**. Saisissez le nom de sortie sans extension. Maintenez un clip et faites-le glisser pour le déplacer. Vérifiez le récapitulatif et touchez **Start custom merge**.
+
+| Accueil et fusion par jour | Sélection personnalisée |
+| :---: | :---: |
+| ![Dossier source, droits de lecture et résultats de l’analyse](images/en/overview.png) | ![Quatre vidéos de deux dates différentes dans la liste personnalisée](images/en/custom.png) |
+
+### Lecture et rotation
+
+Touchez une vignette pour lire la vidéo, faire glisser le curseur, avancer ou reculer de cinq secondes ou passer à un autre clip. Un cadre rouge et un point d’exclamation signalent une vidéo verticale. Choisissez 90° à gauche, 90° à droite ou 180°, puis **Apply**. Vérifiez vous-même les plans horizontaux à l’envers.
+
+> Dans le clip 5, le ciel est à droite. Ouvrez la vignette, choisissez **Left 90°** et cochez **Include in merge**. Vérifiez que le ciel est en haut avant de valider.
+
+### Réglages et alertes de fin
+
+Dans **Settings**, activez le thème sombre ou réglez et testez séparément les sons et les vibrations, de 1 à 10 fois. Le son suit le volume multimédia. Les vibrations nécessitent un appareil compatible. Vous pouvez contrôler l’espace libre et vider le cache des vignettes sans supprimer les originaux.
+
+| Lecture et rotation | Réglages et alertes de fin |
+| :---: | :---: |
+| ![Aperçu du clip 5 tourné de 90° à gauche avec barre de lecture](images/en/preview.png) | ![Réglages de langue, de thème, de son et de vibration](images/en/settings.png) |
+
+## Sortie et limites
+
+- Les vidéos sont enregistrées dans `Movies/VideoMerger/`. Un numéro évite d’écraser un fichier existant. Une interruption peut laisser un fichier partiel.
+- Daily analyse le premier niveau du dossier. Les fichiers autres que MP4, sans son ou illisibles sont ignorés. Utilisez Custom pour les fichiers MP4 portant un autre nom.
+- Les deux modes acceptent aussi les résolutions autres que la 4K. Prévoyez au moins deux vidéos avec audio par sortie. La résolution après rotation et la fréquence d’images doivent correspondre. La fusion directe exige des formats audio et vidéo compatibles.
+- Faire pivoter un clip réencode toutes les vidéos sélectionnées du groupe. Le format audio doit rester compatible. Prévoyez de l’espace temporaire, gardez la carte branchée et laissez l’application au premier plan.
+- Si les horodatages reculent, conservez les originaux. Convertissez les séquences concernées en copies MP4 compatibles avec des horodatages croissants avant de réessayer.
+
+<details>
+<summary>Nom et taille du fichier après une fusion par jour</summary>
+
+![Nom et taille du fichier après une fusion par jour](images/en/result.png)
+
+</details>
+
+<details>
+<summary><strong>Compilation</strong></summary>
+
+Installez JDK 17 ou ultérieur, Android SDK 37 et Gradle. Cette version utilise Gradle 9.7.0. Exécutez ces commandes à la racine du projet. Les APK se trouvent dans `app/build/outputs/apk/`.
+
+```sh
+gradle :app:testDebugUnitTest :app:assembleDebug
+gradle :app:assembleRelease
+```
+
+Placez les paramètres de signature dans `~/.gradle/gradle.properties` de votre compte. Ne publiez jamais vos clés ni vos mots de passe.
+
+```properties
+RELEASE_STORE_FILE=/path/to/VideoMerger-release.jks
+RELEASE_STORE_PASSWORD=<store-password>
+RELEASE_KEY_ALIAS=<key-alias>
+RELEASE_KEY_PASSWORD=<key-password>
+```
+
+</details>

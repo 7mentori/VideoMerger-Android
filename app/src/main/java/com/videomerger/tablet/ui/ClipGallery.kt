@@ -128,9 +128,11 @@ private fun ClipTile(
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text((index + 1).toString().padStart(2, '0'), color = colors.primary, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(7.dp))
-                Text(clip.displayName.removeSuffix(".mp4").removePrefix("VID_").substringAfter('_'),
+                val stem = clip.displayName.substringBeforeLast('.')
+                Text(if (stem.startsWith("VID_")) stem.removePrefix("VID_").substringAfter('_') else stem,
                     Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            DateSourceLabel(clip.parsedName?.source)
             if (clip.issue != null) Text(clip.issue, color = colors.error, style = MaterialTheme.typography.labelMedium)
             if (rotated) {
                 Surface(color = Color(0xFFFFDBAC), contentColor = Color(0xFF763000),

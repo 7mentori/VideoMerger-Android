@@ -55,6 +55,23 @@ En **Settings** puedes activar el tema oscuro y configurar y probar por separado
 | :---: | :---: |
 | ![Vista previa del vídeo 5 girado 90° a la izquierda con la barra de reproducción](images/en/preview.png) | ![Ajustes de idioma, tema oscuro, sonido y vibración](images/en/settings.png) |
 
+### Versión de desarrollo · Nombres y progreso
+
+Estas funciones requieren compilar el código actual. No se incluyen en la v1.0.5.
+
+Abre **Settings → Filename recognition → Configure and test**. El modo automático reconoce fechas como `20261228_114234` y `2026-12-28`. Completa fechas u horas ausentes con metadatos. La fecha de modificación es opcional. Las fechas no válidas o contradictorias quedan pendientes de revisión.
+
+Añade una plantilla y selecciona un vídeo con el icono de carpeta. Asigna campos y pulsa **Generate pattern** o escribe el ejemplo siguiente. `*` omite texto, `?` un carácter y `{N}` representa un número de secuencia.
+
+```text
+*_{DD}-{MM}-{YYYY}_{HH}-{mm}-{ss}_{N}.mp4
+Trip_28-12-2026_11-42-34_003.mp4
+```
+
+Guarda y activa las plantillas por prioridad. La prueba solo lee los nombres. Aplica y vuelve a analizar para reagrupar sin renombrar. El progreso total incluye el día en curso y se pondera por duración o, si falta, por tamaño o número de tareas.
+
+![Versión de desarrollo · Nombres y progreso](images/en/rules.png)
+
 ## Resultados y límites
 
 - Los vídeos se guardan en `Movies/VideoMerger/`. Se añade un número para evitar sobrescrituras. Una interrupción puede dejar un archivo parcial.

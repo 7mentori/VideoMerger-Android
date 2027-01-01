@@ -78,6 +78,7 @@ android {
 
 dependencies {
     implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-muxer:1.5.1")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-effect:1.5.1")
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")

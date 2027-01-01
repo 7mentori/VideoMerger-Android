@@ -2,9 +2,34 @@ package com.videomerger.tablet.app
 
 import android.content.Context
 import android.net.Uri
+import com.videomerger.tablet.media.NameRule
+import com.videomerger.tablet.media.NamingOptions
+import org.json.JSONArray
+import org.json.JSONObject
 
 class AppPreferences(context: Context) {
     private val preferences = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
+
+    var naming: NamingOptions
+        get() = runCatching {
+            val json = JSONObject(preferences.getString("naming", null) ?: return NamingOptions())
+            val rules = json.getJSONArray("rules")
+            NamingOptions(json.getBoolean("custom"), json.getBoolean("embedded"), json.getBoolean("modified"),
+                json.getBoolean("customEmbedded"), json.getBoolean("customModified"),
+                List(rules.length()) { i ->
+                    val rule = rules.getJSONObject(i)
+                    NameRule(rule.getString("title"), rule.getString("pattern"), rule.getBoolean("enabled"))
+                })
+        }.getOrDefault(NamingOptions())
+        set(value) {
+            val json = JSONObject().put("custom", value.custom).put("embedded", value.embedded)
+                .put("modified", value.modified).put("customEmbedded", value.customEmbedded)
+                .put("customModified", value.customModified).put("rules", JSONArray().apply {
+                    value.rules.forEach { put(JSONObject().put("title", it.title)
+                        .put("pattern", it.pattern).put("enabled", it.enabled)) }
+                })
+            preferences.edit().putString("naming", json.toString()).apply()
+        }
 
     var sourceTreeUri: Uri?
         get() = preferences.getString(KEY_SOURCE_URI, null)?.let(Uri::parse)

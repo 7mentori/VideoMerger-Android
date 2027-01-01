@@ -811,6 +811,9 @@ private fun DailyScreen(
                             }
                         }
 
+                        analysis?.let { scan ->
+                            item(key = "recognition") { NamingSummary(scan) }
+                        }
                         if (groups.none { it.validCount > 0 }) {
                             item {
                                 Text(
@@ -1064,6 +1067,7 @@ private fun DailyClipRow(
                 Checkbox(checked = checked, onCheckedChange = onToggle)
                 Column(Modifier.weight(1f)) {
                     Text(clip.displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                    DateSourceLabel(clip.parsedName?.source)
                     val duration = if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else stringResource(R.string.duration_unknown)
                     Text("${Formatters.bytes(clip.sizeBytes)}　$duration",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1275,6 +1279,9 @@ private fun SettingsScreen(
             SettingsValueRow(stringResource(R.string.android_version), "${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）")
         }
         LanguageSettings()
+        SettingsCard(stringResource(R.string.naming)) {
+            NamingSettings(viewModel)
+        }
         SettingsCard(stringResource(R.string.appearance)) {
             val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1404,11 +1411,13 @@ private fun RunProgressCard(
             if (state.progressPercent != null) {
                 LinearProgressIndicator(
                     progress = { state.progressPercent / 100f },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().height(7.dp),
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = .16f)
                 )
                 Text(
                     stringResource(R.string.overall, state.progressPercent),
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
                 )
             } else {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

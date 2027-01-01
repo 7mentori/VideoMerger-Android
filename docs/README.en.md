@@ -55,6 +55,23 @@ Switch to dark mode or set and test 1–10 tones and vibrations independently. T
 | :---: | :---: |
 | ![Clip 5 rotated left by 90° with the playback timeline](images/en/preview.png) | ![Language, dark theme, tones and vibration settings](images/en/settings.png) |
 
+### Development build · Filename recognition and progress
+
+These features are available in builds from current source, after v1.0.5.
+
+Open **Settings → Filename recognition → Configure and test**. Automatic mode accepts names with dates like `20261228_114234` or `2026-12-28`. MP4 metadata fills missing dates or times. Modification dates are opt-in. Invalid or conflicting dates are flagged for review.
+
+For custom rules, add a template and use the folder icon to pick a sample. Assign fields and choose **Generate pattern**, or type the example below. `*` skips text, `?` skips one character and `{N}` captures a sequence number.
+
+```text
+*_{DD}-{MM}-{YYYY}_{HH}-{mm}-{ss}_{N}.mp4
+Trip_28-12-2026_11-42-34_003.mp4
+```
+
+Save, enable and order templates. The first valid match wins. **Test folder filenames** reads names only. Apply and rescan to regroup without renaming originals. Overall progress includes work within each day, weighted by duration, then file size or job count when necessary.
+
+![Development build · Filename recognition and progress](images/en/rules.png)
+
 ## Output and limits
 
 - Find exports in `Movies/VideoMerger/`. A numeric suffix prevents overwrites. Interrupted jobs may leave partial files.

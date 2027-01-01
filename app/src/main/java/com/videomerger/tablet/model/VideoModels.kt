@@ -64,7 +64,8 @@ data class DailyAnalysis(
     val groups: List<DailyGroup>,
     val abnormalFiles: List<ScanIssue>,
     val scannedFileCount: Int,
-    val warnings: List<String> = emptyList()
+    val warnings: List<String> = emptyList(),
+    val dateSources: Map<DateSource, Int> = emptyMap()
 )
 
 enum class MergeMode { DAILY, CUSTOM }

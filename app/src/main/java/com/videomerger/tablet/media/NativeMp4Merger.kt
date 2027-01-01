@@ -46,7 +46,7 @@ class NativeMp4Merger(private val context: Context) {
         outputDescriptor: FileDescriptor,
         shouldStop: () -> Boolean,
         onCurrentFile: (String) -> Unit,
-        onOutputProgress: (samplesWritten: Long, payloadBytesWritten: Long) -> Unit
+        onOutputProgress: (timeUs: Long, payloadBytesWritten: Long, clipIndex: Int) -> Unit
     ): MergeStats {
 
         if (clips.size < 2) {
@@ -277,8 +277,9 @@ class NativeMp4Merger(private val context: Context) {
                         writtenPayloadBytes += size.toLong()
 
                         onOutputProgress(
-                            writtenSamples,
-                            writtenPayloadBytes
+                            outputPts,
+                            writtenPayloadBytes,
+                            clipIndex
                         )
                     }
 

@@ -7,7 +7,12 @@ import com.videomerger.tablet.localized
 import android.content.Context
 import android.net.Uri
 import com.videomerger.tablet.media.VideoInspector
-import com.videomerger.tablet.media.VideoNameParser
+import android.media.MediaMetadataRetriever
+import com.videomerger.tablet.media.FilenameRecognizer
+import com.videomerger.tablet.media.NameError
+import com.videomerger.tablet.media.NamingOptions
+import com.videomerger.tablet.media.recordingDate
+import com.videomerger.tablet.model.DateSource
 import com.videomerger.tablet.model.DailyAnalysis
 import com.videomerger.tablet.model.DailyGroup
 import com.videomerger.tablet.model.ScanIssue
@@ -24,6 +29,7 @@ class DailyAnalyzer(private val context: Context) {
 
     fun analyze(
         treeUri: Uri,
+        options: NamingOptions = NamingOptions(),
         onProgress: (scanned: Int, total: Int) -> Unit = { _, _ -> }
     ): DailyAnalysis {
         if (!sourceRepository.canReadTree(treeUri)) {
@@ -53,20 +59,38 @@ class DailyAnalyzer(private val context: Context) {
 
         val cache = context.getSharedPreferences("daily_scan_v1", Context.MODE_PRIVATE)
         val snapshot = cache.edit().clear()
+        val recognizer = FilenameRecognizer(options)
+        val sources = mutableMapOf<DateSource, Int>()
         for (child in children) {
             try {
-                val parsed = VideoNameParser.parse(child.name)
+                val key = ScanMetadata.key(child.uri.toString(), child.name, child.sizeBytes, child.modified)
+                val match = recognizer.match(child.name)
+                val parsed = recognizer.resolve(match, child.modified) {
+                    val dateKey = key?.let { "date:$it" }
+                    val raw = dateKey?.let { cache.getString(it, null) } ?: runCatching {
+                        MediaMetadataRetriever().use { reader ->
+                            reader.setDataSource(context, child.uri)
+                            reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE).orEmpty()
+                        }
+                    }.getOrNull()
+                    if (dateKey != null && raw != null) snapshot.putString(dateKey, raw)
+                    recordingDate(raw)
+                }
 
                 if (parsed == null) {
                     abnormal += ScanIssue(
                         name = child.name,
-                        reason = localized(R.string.invalid_name),
+                        reason = localized(when (match.error) {
+                            NameError.AMBIGUOUS -> R.string.rule_ambiguous
+                            NameError.INVALID -> R.string.rule_bad_date
+                            else -> R.string.rule_no_date
+                        }),
                         uri = child.uri
                     )
                     continue
                 }
 
-                val key = ScanMetadata.key(child.uri.toString(), child.name, child.sizeBytes, child.modified)
+                sources[parsed.source] = (sources[parsed.source] ?: 0) + 1
                 val cached = key?.let { ScanMetadata.decode(cache.getString(it, null)) }
                 val inspection = cached ?: VideoInspector.inspect(context, child.uri, includeSignature = false)
 
@@ -175,6 +199,7 @@ class DailyAnalyzer(private val context: Context) {
             groups = groups,
             abnormalFiles = abnormal,
             scannedFileCount = scanned,
+            dateSources = sources,
             warnings = warnings
         )
     }

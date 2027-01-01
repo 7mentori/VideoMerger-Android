@@ -35,6 +35,10 @@ class MergeCoordinator(private val context: Context) {
         val startedAt = System.currentTimeMillis()
         val startedElapsed = SystemClock.elapsedRealtime()
         val results = mutableListOf<MergeItemResult>()
+        val progress = BatchProgress(
+            request.jobs.map { job -> job.clips.sumOf { it.durationUs }.takeIf { job.clips.all { c -> c.durationUs > 0 } } ?: 0L },
+            request.jobs.map { job -> job.clips.sumOf { it.sizeBytes }.takeIf { job.clips.all { c -> c.sizeBytes > 0 } } ?: 0L }
+        )
 
         runCatching {
             logger.write(request.mode, startedAt, startedAt, emptyList())
@@ -112,9 +116,7 @@ class MergeCoordinator(private val context: Context) {
                         currentFile = "",
                         completedJobs = jobIndex,
                         totalJobs = request.jobs.size,
-                        progressPercent =
-                            if (request.jobs.isEmpty()) null
-                            else jobIndex * 100 / request.jobs.size,
+                        progressPercent = progress.percent(jobIndex, 0.0),
                         currentJobElapsedMs = 0L,
                         currentOutputBytes = 0L,
                         elapsedMs =
@@ -128,7 +130,7 @@ class MergeCoordinator(private val context: Context) {
                 val validClips = mutableListOf<VideoClip>()
                 val preflightIssues = mutableListOf<String>()
 
-                for (clip in job.clips) {
+                for ((index, clip) in job.clips.withIndex()) {
                     if (MergeRuntime.shouldStop()) break
 
                     val now = SystemClock.elapsedRealtime()
@@ -137,6 +139,7 @@ class MergeCoordinator(private val context: Context) {
                         it.copy(
                             status = localized(R.string.reading_source),
                             currentFile = clip.displayName,
+                            progressPercent = progress.percent(jobIndex, .03 * index / job.clips.size),
                             elapsedMs = now - startedElapsed,
                             currentJobElapsedMs = now - jobStartElapsed
                         )
@@ -268,11 +271,16 @@ class MergeCoordinator(private val context: Context) {
                     }
 
                     var lastUiUpdate = 0L
+                    var lastSizeCheck = 0L
+                    val duration = validClips.sumOf { it.durationUs }.takeIf { validClips.all { c -> c.durationUs > 0 } } ?: 0L
+                    val size = validClips.sumOf { it.sizeBytes }.takeIf { validClips.all { c -> c.sizeBytes > 0 } } ?: 0L
+                    fun overall(fraction: Double) = progress.percent(jobIndex, .03 + .96 * fraction)
 
                     val skippedBeforeWrite = if (rotating) {
-                        RotatingMerger(context).merge(validClips, fileDescriptor) { status ->
+                        RotatingMerger(context).merge(validClips, fileDescriptor) { status, fraction ->
                             MergeRuntime.update {
                                 it.copy(status = status, currentFile = job.label,
+                                    progressPercent = overall(fraction),
                                     elapsedMs = SystemClock.elapsedRealtime() - startedElapsed,
                                     currentJobElapsedMs = SystemClock.elapsedRealtime() - jobStartElapsed)
                             }
@@ -296,26 +304,26 @@ class MergeCoordinator(private val context: Context) {
                                 )
                             }
                         },
-                        onOutputProgress = { _, payloadBytesWritten ->
+                        onOutputProgress = { timeUs, payloadBytesWritten, clipIndex ->
                             val now = SystemClock.elapsedRealtime()
 
-                            if (now - lastUiUpdate >= 800L) {
+                            if (now - lastUiUpdate >= 200L) {
                                 lastUiUpdate = now
-
-                                val currentBytes =
-                                    outputRepository.querySizeOrNull(
-                                        created!!.uri
-                                    )
+                                val fraction = mediaFraction(timeUs, duration, payloadBytesWritten, size, clipIndex, validClips.size)
 
                                 MergeRuntime.update {
                                     it.copy(
                                         status = localized(R.string.writing),
                                         elapsedMs = now - startedElapsed,
                                         currentJobElapsedMs = now - jobStartElapsed,
-                                        currentOutputBytes = currentBytes
+                                        progressPercent = overall(fraction),
+                                        currentOutputBytes = payloadBytesWritten
                                     )
                                 }
+                            }
 
+                            if (now - lastSizeCheck >= 800L) {
+                                lastSizeCheck = now
                                 val free = StorageSpace.availableBytes()
 
                                 val expectedRemaining =
@@ -353,7 +361,7 @@ class MergeCoordinator(private val context: Context) {
                     }
 
                     MergeRuntime.update {
-                        it.copy(status = localized(R.string.mux_done))
+                        it.copy(status = localized(R.string.mux_done), progressPercent = overall(1.0))
                     }
 
                     fileDescriptor.close()
@@ -494,11 +502,7 @@ class MergeCoordinator(private val context: Context) {
                     it.copy(
                         completedJobs = results.size,
                         totalJobs = request.jobs.size,
-                        progressPercent =
-                            if (request.jobs.isEmpty()) null
-                            else (
-                                results.size * 100 / request.jobs.size
-                            ).coerceAtMost(100),
+                        progressPercent = progress.percent(jobIndex, 1.0),
                         elapsedMs =
                             SystemClock.elapsedRealtime() - startedElapsed
                     )
@@ -558,7 +562,7 @@ class MergeCoordinator(private val context: Context) {
                 } else {
                     finalStatus
                 },
-                progressPercent = if (stopped) {
+                progressPercent = if (stopped || results.any { result -> result.status != ResultStatus.SUCCESS }) {
                     it.progressPercent
                 } else {
                     100

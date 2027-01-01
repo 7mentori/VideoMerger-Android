@@ -4,6 +4,11 @@ import com.videomerger.tablet.R
 import com.videomerger.tablet.localized
 
 import android.content.Context
+import android.media.MediaCodec
+import android.os.SystemClock
+import androidx.media3.muxer.Muxer
+import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicLong
 import android.os.ParcelFileDescriptor
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -18,7 +23,7 @@ import java.io.File
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class RotatingMerger(private val context: Context) {
     // Called on the service worker. Transformer itself requires a Looper.
-    fun merge(clips: List<VideoClip>, output: ParcelFileDescriptor, status: (String) -> Unit) {
+    fun merge(clips: List<VideoClip>, output: ParcelFileDescriptor, status: (String, Double) -> Unit) {
         val items = clips.map { clip ->
             EditedMediaItem.Builder(MediaItem.fromUri(clip.uri)).apply {
                 if (clip.turn != Turn.NONE) {
@@ -32,11 +37,14 @@ internal class RotatingMerger(private val context: Context) {
         val composition = Composition.Builder(EditedMediaItemSequence(items)).build()
         val temp = File.createTempFile("rotation-", ".mp4", context.cacheDir)
         try {
-            status(localized(R.string.transcoding))
+            status(localized(R.string.transcoding), 0.0)
+            val duration = clips.sumOf { it.durationUs }.takeIf { clips.all { c -> c.durationUs > 0 } } ?: 0L
+            val writtenUs = AtomicLong()
             runBlocking {
                 withContext(Dispatchers.Main) {
                     val done = CompletableDeferred<Unit>()
                     val transformer = Transformer.Builder(context)
+                        .setMuxerFactory(TrackingMuxerFactory(writtenUs))
                         .addListener(object : Transformer.Listener {
                             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                                 done.complete(Unit)
@@ -52,10 +60,17 @@ internal class RotatingMerger(private val context: Context) {
                         transformer.start(composition, temp.absolutePath)
                         while (!done.isCompleted) {
                             checkStop()
-                            if (transformer.getProgress(progress) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                                status(localized(R.string.transcoding_progress, progress.progress))
+                            // Some multi-item compositions do not expose Transformer progress.
+                            val percent = when {
+                                duration > 0 && writtenUs.get() > 0 ->
+                                    (100.0 * writtenUs.get() / duration).toInt().coerceIn(0, 99)
+                                transformer.getProgress(progress) == Transformer.PROGRESS_STATE_AVAILABLE -> progress.progress
+                                else -> null
                             }
-                            delay(400)
+                            if (percent != null) {
+                                status(localized(R.string.transcoding_progress, percent), .95 * percent / 100)
+                            }
+                            delay(250)
                         }
                         done.await()
                     } finally {
@@ -67,7 +82,11 @@ internal class RotatingMerger(private val context: Context) {
             check(temp.length() > 0 && temp.usableSpace >= temp.length()) {
                 localized(R.string.empty_rotation)
             }
-            status(localized(R.string.writing_rotation))
+            val writing = localized(R.string.writing_rotation)
+            val total = temp.length()
+            var copied = 0L
+            var updated = SystemClock.elapsedRealtime()
+            status(writing, .95)
             temp.inputStream().use { input ->
                 ParcelFileDescriptor.AutoCloseOutputStream(output.dup()).use { stream ->
                     val buffer = ByteArray(1024 * 1024)
@@ -76,6 +95,12 @@ internal class RotatingMerger(private val context: Context) {
                         val count = input.read(buffer)
                         if (count < 0) break
                         stream.write(buffer, 0, count)
+                        copied += count
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - updated >= 250) {
+                            status(writing, .95 + .05 * copied / total)
+                            updated = now
+                        }
                     }
                 }
             }
@@ -86,5 +111,21 @@ internal class RotatingMerger(private val context: Context) {
 
     private fun checkStop() {
         if (MergeRuntime.shouldStop()) throw NativeMp4Merger.MergeStoppedException()
+    }
+
+    private class TrackingMuxerFactory(
+        private val writtenUs: AtomicLong,
+        private val factory: Muxer.Factory = DefaultMuxer.Factory()
+    ) : Muxer.Factory by factory {
+        override fun create(path: String): Muxer {
+            val target = factory.create(path)
+            return object : Muxer by target {
+                override fun writeSampleData(token: Muxer.TrackToken, data: ByteBuffer, info: MediaCodec.BufferInfo) {
+                    val time = info.presentationTimeUs
+                    target.writeSampleData(token, data, info)
+                    if (time > writtenUs.get()) writtenUs.set(time)
+                }
+            }
+        }
     }
 }

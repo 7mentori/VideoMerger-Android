@@ -17,6 +17,7 @@ import com.videomerger.tablet.model.isMp4Name
 import com.videomerger.tablet.model.moving
 import com.videomerger.tablet.model.shootingOrder
 import com.videomerger.tablet.media.VideoNameParser
+import com.videomerger.tablet.media.NamingOptions
 import com.videomerger.tablet.media.mergeIssue
 import com.videomerger.tablet.model.DailyAnalysis
 import com.videomerger.tablet.model.DateOrder
@@ -50,6 +51,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
     private val preferences = AppPreferences(application)
+    private val _naming = MutableStateFlow(preferences.naming)
+    val naming = _naming.asStateFlow()
+
+    fun saveNaming(options: NamingOptions) {
+        if (options == _naming.value) return
+        preferences.naming = options
+        _naming.value = options
+        _message.value = localized(R.string.rule_saved)
+    }
+
+    suspend fun sourceNames(uri: Uri) = withContext(Dispatchers.IO) {
+        sourceRepository.listFirstLevelMp4(uri).map { it.name }
+    }
+
+    suspend fun sampleName(uri: Uri) = withContext(Dispatchers.IO) {
+        queryDocumentDetails(uri).first.takeIf { it.isMp4Name() }
+    }
     private val sourceRepository = SafSourceRepository(application)
     private val outputRepository = MediaStoreOutputRepository(application)
 
@@ -176,7 +194,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 			try {
 				val result = withContext(Dispatchers.IO) {
-					DailyAnalyzer(app).analyze(uri) { scanned, total ->
+					DailyAnalyzer(app).analyze(uri, naming.value) { scanned, total ->
 						_scanScannedFiles.value = scanned
 						_scanTotalFiles.value = total
 

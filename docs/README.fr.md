@@ -55,6 +55,23 @@ Dans **Settings**, activez le thème sombre ou réglez et testez séparément le
 | :---: | :---: |
 | ![Aperçu du clip 5 tourné de 90° à gauche avec barre de lecture](images/en/preview.png) | ![Réglages de langue, de thème, de son et de vibration](images/en/settings.png) |
 
+### Version de développement · Noms et progression
+
+Ces fonctions nécessitent une compilation du code actuel. Elles sont absentes de la v1.0.5.
+
+Ouvrez **Settings → Filename recognition → Configure and test**. Le mode automatique reconnaît `20261228_114234` et `2026-12-28`, puis complète les dates ou heures manquantes avec les métadonnées. La date de modification est facultative. Les dates non valides ou contradictoires sont signalées.
+
+Ajoutez un modèle et choisissez une vidéo avec l’icône de dossier. Attribuez les champs puis touchez **Generate pattern**, ou saisissez l’exemple suivant. `*` ignore du texte, `?` un caractère et `{N}` désigne un numéro de séquence.
+
+```text
+*_{DD}-{MM}-{YYYY}_{HH}-{mm}-{ss}_{N}.mp4
+Trip_28-12-2026_11-42-34_003.mp4
+```
+
+Enregistrez, activez et classez les modèles par priorité. Le test ne lit que les noms. Appliquez et relancez l’analyse pour regrouper les vidéos sans les renommer. La progression globale inclut la journée en cours et tient compte de la durée ou, à défaut, de la taille ou du nombre de tâches.
+
+![Version de développement · Noms et progression](images/en/rules.png)
+
 ## Sortie et limites
 
 - Les vidéos sont enregistrées dans `Movies/VideoMerger/`. Un numéro évite d’écraser un fichier existant. Une interruption peut laisser un fichier partiel.

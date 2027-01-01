@@ -6,19 +6,28 @@
 
 Regroupez les MP4 de votre carte mémoire par jour de tournage ou composez un montage en choisissant les séquences, leur ordre et leur orientation. Tout se passe sur votre téléphone ou tablette Android, sans modifier les originaux.
 
-**[↓ Télécharger l’APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[Notes de version et SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+**[↓ Télécharger l’APK · v1.0.6](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.6/VideoMerger-v1.0.6.apk)**　 · 　[Notes de version et SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.6)　 · 　Android 12+
 
 </div>
 
-![Vue Daily avec dates, vignettes et avertissement sur une vidéo verticale](images/en/daily.png)
+![Vignettes du jour et alertes d’orientation](images/en/daily.png)
 
-_Captures réelles de la version 1.0.5 sur un émulateur Android 15. Le guide français illustre l’interface anglaise avec des paysages de synthèse créés pour la démonstration._
+_Captures de l’interface anglaise sur un émulateur Android 15 avec des paysages de synthèse._
+
+## Nouveautés de la version 1.0.6
+
+- Détection des dates et règles de nommage personnalisées
+- Correction automatique selon les métadonnées MP4 et rotation manuelle
+- Balayage entre les clips et découpage sur la bande de vignettes
+- Progression, nom du fichier et raison du réencodage dans la notification
 
 ## Installation et langue
 
-1. Sur Android 12 ou version ultérieure, téléchargez **VideoMerger-v1.0.5.apk**. Les archives Source code sont destinées au développement.
+1. Sur Android 12 ou version ultérieure, téléchargez **VideoMerger-v1.0.6.apk**. Les archives Source code sont destinées au développement.
 2. Ouvrez l’APK. Si Android demande une autorisation, vérifiez la provenance du fichier et autorisez uniquement le navigateur ou le gestionnaire de fichiers utilisé. Vous pouvez retirer cette autorisation après installation.
 3. Dans **Settings → Language**, choisissez l’anglais, le chinois traditionnel ou simplifié, le japonais ou la langue du système. Sur un appareil en français, l’interface utilise l’anglais par défaut. Autorisez les notifications pour suivre la progression.
+
+> Installez la mise à jour sans désinstaller la version officielle 1.0.5. La version de test utilise ses propres réglages et autorisations d’accès aux dossiers.
 
 ## De la carte mémoire au fichier final
 
@@ -43,7 +52,7 @@ Pour d’autres noms de fichiers, des vidéos de plusieurs jours ou des résolut
 
 ### Lecture et rotation
 
-Touchez une vignette pour lire la vidéo, faire glisser le curseur, avancer ou reculer de cinq secondes ou passer à un autre clip. Un cadre rouge et un point d’exclamation signalent une vidéo verticale. Choisissez 90° à gauche, 90° à droite ou 180°, puis **Apply**. Vérifiez vous-même les plans horizontaux à l’envers.
+Touchez une vignette pour lire le clip ou avancer et reculer de cinq secondes. Vérifiez les clips marqués d’un cadre rouge et d’un point d’exclamation. Conservez la correction, restaurez l’orientation d’origine ou faites pivoter de 90° à gauche ou à droite ou de 180°. Validez avec **Apply**.
 
 > Dans le clip 5, le ciel est à droite. Ouvrez la vignette, choisissez **Left 90°** et cochez **Include in merge**. Vérifiez que le ciel est en haut avant de valider.
 
@@ -53,11 +62,9 @@ Dans **Settings**, activez le thème sombre ou réglez et testez séparément le
 
 | Lecture et rotation | Réglages et alertes de fin |
 | :---: | :---: |
-| ![Aperçu du clip 5 tourné de 90° à gauche avec barre de lecture](images/en/preview.png) | ![Réglages de langue, de thème, de son et de vibration](images/en/settings.png) |
+| ![Aperçu et commandes de rotation](images/en/preview.png) | ![Réglages de langue, de thème, de son et de vibration](images/en/settings.png) |
 
-### Version de développement · Noms et progression
-
-Ces fonctions nécessitent une compilation du code actuel. Elles sont absentes de la v1.0.5.
+### Noms et progression
 
 Ouvrez **Settings → Filename recognition → Configure and test**. Le mode automatique reconnaît `20261228_114234` et `2026-12-28`, puis complète les dates ou heures manquantes avec les métadonnées. La date de modification est facultative. Les dates non valides ou contradictoires sont signalées.
 
@@ -70,11 +77,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 Enregistrez, activez et classez les modèles par priorité. Le test ne lit que les noms. Appliquez et relancez l’analyse pour regrouper les vidéos sans les renommer. La progression globale inclut la journée en cours et tient compte de la durée ou, à défaut, de la taille ou du nombre de tâches.
 
-![Version de développement · Noms et progression](images/en/rules.png)
+![Noms et progression](images/en/rules.png)
 
-### Version de développement · Orientation
-
-[Télécharger l’APK de test de rotation](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+### Orientation
 
 Daily encadre en rouge les clips verticaux ou portant une rotation. L’aperçu applique la rotation du fichier. Si une vidéo horizontale de mêmes dimensions sans rotation existe le même jour, Daily annule les rotations de 90° ou 270° qui la rendent verticale. Pour une vraie prise verticale, choisissez Original. La rotation de 180° est appliquée une fois. Sans indication, vérifiez visuellement.
 
@@ -82,11 +87,9 @@ Touchez la vignette → ⓘ → Copy details pour comparer les dimensions, les d
 
 Si les formats sont compatibles et les angles corrigés identiques, la fusion peut être directe. Des angles différents nécessitent un réencodage. La capture montre des vidéos de synthèse sur un émulateur Android 15.
 
-![Version de développement · Orientation](images/en/angle.png)
+![Orientation](images/en/angle.png)
 
 ### Balayage et montage sur la bande de vignettes
-
-[Télécharger l’APK de test de la timeline](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
 Dans Daily ou Custom, balayez vers la gauche pour avancer ou la droite pour revenir. L’image suit le doigt et revient en place si le geste est court. Touchez la bande de vignettes ou faites glisser le doigt pour déplacer la tête de lecture jaune. Les poignées blanches délimitent la partie à conserver. Les zones sombres seront coupées. L’icône de restauration réinitialise ce clip.
 
@@ -98,13 +101,13 @@ Le changement de clip conserve les modifications en attente. Apply les valide to
 
 ### Suivi de la fusion en arrière-plan
 
-[Télécharger l’APK de test du suivi de fusion](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
-
 Une fois la fusion lancée, vous pouvez changer d’application. Autorisez les notifications pour voir le pourcentage global, le nom du fichier et l’étape en cours. Développez la notification pour connaître la raison du réencodage ou touchez-la pour revenir. Gardez la source connectée et évitez de forcer l’arrêt de l’application.
 
 Dans Daily, toute la zone sous la progression fixe défile. Un repère bleu indique le clip en cours et les vignettes traitées s’assombrissent. Vérifiez le bilan final pour confirmer l’enregistrement.
 
 ![Progression et vignettes traitées sur un émulateur en anglais avec des vidéos de démonstration](images/en/progress.png)
+
+[Voir la notification sur Android 15 (chinois traditionnel)](images/zh-TW/notification.png)
 
 ## Sortie et limites
 

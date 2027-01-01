@@ -6,19 +6,28 @@
 
 按拍摄日期合并相机存储卡中的 MP4，也可以自己选片、排序和调整方向。视频在 Android 手机或平板上本地处理，原文件保持不变。
 
-**[↓ 下载正式版 APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[版本说明及 SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+**[↓ 下载正式版 APK · v1.0.6](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.6/VideoMerger-v1.0.6.apk)**　 · 　[版本说明及 SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.6)　 · 　Android 12+
 
 </div>
 
-![每日合并的日期列表、视频缩略图和竖屏视频提示](images/zh-CN/daily.png)
+![每日合并的视频缩略图和方向提示](images/zh-CN/daily.png)
 
-_以下为 v1.0.5 在 Android 15 模拟器上的实际截图。视频是为教程制作的合成风景短片。_
+_截图来自 Android 15 模拟器，使用合成的风景短片演示。_
+
+## v1.0.6 新功能
+
+- 智能识别文件名或自定义日期规则
+- 根据 MP4 方向信息自动校正，支持手动旋转
+- 滑动切换视频，拖动缩略图时间轴裁剪片头片尾
+- 在通知栏查看合并进度、文件名和转码原因
 
 ## 安装和语言
 
-1. 使用 Android 12 及以上设备，下载 **VideoMerger-v1.0.5.apk**。GitHub 的 Source code 压缩包供开发使用。
+1. 使用 Android 12 及以上设备，下载 **VideoMerger-v1.0.6.apk**。GitHub 的 Source code 压缩包供开发使用。
 2. 打开 APK。如果系统要求安装权限，确认下载来源后只允许当前使用的浏览器或文件管理器安装，安装后可以关闭权限。
 3. 在“设置 → 语言”中选择简体中文、繁体中文、英语、日语或跟随系统。合并前若收到通知权限提示，请允许显示进度。
+
+> 已安装 v1.0.5 正式版可直接更新，无需先卸载。测试版是独立应用，设置和文件夹权限分开保存。
 
 ## 从存储卡到成片
 
@@ -43,7 +52,7 @@ Movies/Alpine/
 
 ### 播放和旋转预览
 
-点击缩略图可播放、拖动进度条、前后跳转 5 秒或切换视频。红框和感叹号提示竖屏视频。选择左转 90°、右转 90° 或旋转 180°，确认方向后点击“应用”。倒置的横屏视频需要手动检查。
+点击缩略图播放视频或前后跳转 5 秒。红框和感叹号提示你检查方向。可以保留自动校正、恢复原始方向、向左或向右旋转 90°，也可以旋转 180°。点击“应用”确认。
 
 > 示例中，第 5 个视频的天空在右侧。点开视频，选择左转 90°，勾选加入合并，确认天空回到上方后应用。
 
@@ -53,11 +62,9 @@ Movies/Alpine/
 
 | 播放和旋转预览 | 设置与完成提示 |
 | :---: | :---: |
-| ![第 5 个视频左转 90° 后的播放预览与进度条](images/zh-CN/preview.png) | ![设置中的语言、深色主题、提示音和振动](images/zh-CN/settings.png) |
+| ![视频预览和旋转控制](images/zh-CN/preview.png) | ![设置中的语言、深色主题、提示音和振动](images/zh-CN/settings.png) |
 
-### 开发版功能 · 文件名识别和总进度
-
-以下功能需用当前源码构建，v1.0.5 尚未包含。
+### 文件名识别和总进度
 
 打开“设置 → 文件名识别 → 设置和测试”。智能模式接受 `20261228_114234`、`2026-12-28` 等格式。日期或时间缺失时读取视频信息。修改日期默认关闭。无效或冲突的日期会标为待确认。
 
@@ -70,11 +77,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 保存、启用模板并调整优先级。批量测试只读文件名。应用后重新扫描即可重新分组，原文件名会保留。总进度计入当天处理中的视频，按时长加权，缺少时长时使用文件大小或任务数。
 
-![开发版功能 · 文件名识别和总进度](images/zh-CN/rules.png)
+![文件名识别和总进度](images/zh-CN/rules.png)
 
-### 开发版 · 视频方向检查
-
-[下载旋转测试版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+### 视频方向检查
 
 每日合并用红框标记有旋转信息或显示为竖屏的视频。预览已应用文件角度。同一天有相同像素尺寸且未旋转的横屏视频时，系统会抵消把横屏标为竖屏的 90° 或 270° 标记。真正的竖拍视频可能被误判，可选择原始方向还原。180° 按文件标记显示。缺少角度时请手动确认。
 
@@ -82,11 +87,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 校正后角度一致且音视频格式兼容时可直接合并。角度不同时会重新编码。下图为 Android 15 模拟器中的合成测试视频。
 
-![开发版 · 视频方向检查](images/zh-CN/angle.png)
+![视频方向检查](images/zh-CN/angle.png)
 
 ### 滑动预览与缩略图时间轴
-
-[下载时间轴测试版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
 在每日合并或自定义合并中点开视频，左滑看下一段，右滑看上一段。画面跟随手指移动，短距离滑动会回弹。点击或拖动缩略图时间轴来定位，黄线表示播放位置。拖动两端白色手柄保留选区，暗色部分会被裁掉。点右侧还原图标可恢复完整时长。
 
@@ -98,13 +101,13 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ### 合并进度与后台通知
 
-[下载合并进度测试版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
-
 开始合并后即可切换应用。允许通知后，下拉通知栏可查看整体百分比、文件名和处理状态。展开可看转码原因，点按通知可返回应用。请保持源设备连接，不要强行停止应用。
 
 每日合并的进度卡固定在顶部，下方整个区域可滚动。蓝色标记表示正在处理，已处理的缩略图会变暗。请查看最终合并结果，确认文件已保存。
 
 ![模拟器中示例视频的合并进度和已处理缩略图](images/zh-CN/progress.png)
+
+[查看 Android 15 模拟器中的后台通知（繁体中文）](images/zh-TW/notification.png)
 
 ## 输出位置和限制
 

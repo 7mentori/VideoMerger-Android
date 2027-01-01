@@ -6,25 +6,34 @@
 
 把相機記憶卡裡零散的 MP4 依拍攝日期合併，或自己挑片、排序、校正方向。影片全程在 Android 手機或平板上處理，原始檔案不會被改寫。
 
-**[↓ 下載正式版 APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[版本說明與 SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+**[↓ 下載正式版 APK · v1.0.6](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.6/VideoMerger-v1.0.6.apk)**　 · 　[版本說明與 SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.6)　 · 　Android 12+
 
 </div>
 
-![每日合併的日期清單、影片縮圖與直式影片警示](docs/images/zh-TW/daily.png)
+![每日合併的影片縮圖與方向提示](docs/images/zh-TW/daily.png)
 
-_以下為 v1.0.5 在 Android 15 模擬器上的實際畫面。影片是為教學製作的合成風景短片。_
+_畫面取自 Android 15 模擬器，使用合成的風景短片示範。_
+
+## v1.0.6 新功能
+
+- 智慧辨識檔名與自訂日期規則
+- 依 MP4 方向資訊自動校正，支援手動旋轉
+- 滑動切換影片，拖曳縮圖時間軸裁切片頭片尾
+- 背景通知顯示合併進度、檔名與轉碼原因
 
 ## 安裝與語言
 
-1. 使用 Android 12 以上裝置，下載 **VideoMerger-v1.0.5.apk**。GitHub 的 Source code 壓縮檔供開發使用。
+1. 使用 Android 12 以上裝置，下載 **VideoMerger-v1.0.6.apk**。GitHub 的 Source code 壓縮檔供開發使用。
 2. 開啟 APK。若系統要求安裝權限，核對下載來源後只允許這次使用的瀏覽器或檔案管理員，安裝後可關閉權限。
 3. 開啟「設定 → 語言」，可選繁體中文、簡體中文、英文、日文或跟隨系統。合併前若收到通知權限提示，請允許顯示進度。
+
+> 已安裝 v1.0.5 正式版可直接更新，毋須先解除安裝。測試版是獨立的 App，設定與資料夾授權分開保存。
 
 ## 從記憶卡到成品
 
 ### 總覽與每日合併
 
-連接相機或讀卡機，在「總覽」選取**直接放有 MP4 的資料夾**並允許讀取。確認存取狀態後按「開始分析」。展開日期，切換縮圖或清單，勾選至少兩部影片後按「開始合併」。日期預設最新在前，切換日期排序不會改變當天的影片順序。支援以下兩種檔名格式。
+連接相機或讀卡機，在「總覽」選取**直接放有 MP4 的資料夾**並允許讀取。確認存取狀態後按「開始分析」。展開日期，切換縮圖或清單，勾選至少兩部影片後按「開始合併」。日期預設最新在前，切換日期排序不會改變當天的影片順序。以下是可直接辨識的檔名範例。
 
 ```text
 Movies/Alpine/
@@ -43,7 +52,7 @@ Movies/Alpine/
 
 ### 播放與旋轉預覽
 
-點縮圖放大，可播放、拖曳進度條、前後跳轉 5 秒或切換上一部與下一部。紅框與驚嘆號提示直式影片。選擇左轉 90°、右轉 90° 或旋轉 180°，確認方向後按「套用」。上下顛倒的橫式影片需自行檢查。
+點縮圖開啟預覽，播放影片或前後跳轉 5 秒。紅框與驚嘆號表示這部影片需要檢查方向。確認畫面後，可保留自動校正、選擇原始方向、左轉或右轉 90°，也可以旋轉 180°。按「套用」確認。
 
 > 範例中，第 5 部影片的天空在右邊。點開影片，選「左轉 90°」，勾選「加入合併」，確認天空回到上方再套用。
 
@@ -53,11 +62,9 @@ Movies/Alpine/
 
 | 播放與旋轉預覽 | 設定與完成提示 |
 | :---: | :---: |
-| ![第 5 部影片左轉 90° 後的播放預覽與進度條](docs/images/zh-TW/preview.png) | ![設定中的語言、深色主題、提示音與震動](docs/images/zh-TW/settings.png) |
+| ![影片預覽與旋轉控制](docs/images/zh-TW/preview.png) | ![設定中的語言、深色主題、提示音與震動](docs/images/zh-TW/settings.png) |
 
-### 開發版功能 · 檔名辨識與總進度
-
-以下功能需使用目前原始碼建置的版本，v1.0.5 尚未包含。
+### 檔名辨識與總進度
 
 在「設定 → 檔名辨識 → 設定與測試」選擇智慧自動辨識或自訂規則。自動模式接受 `20261228_114234`、`2026-12-28` 等日期，缺少日期或時間才讀取影片資訊。修改日期備援預設關閉。無效日期或多個不同日期會列入待確認。
 
@@ -70,11 +77,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 儲存範本後，依優先順序排列並啟用。按「批次測試檔名」只讀來源資料夾的檔名。按「套用」後重新分析，原始檔名會保留。總進度會計入當天處理中的影片，多日以影片時長加權，缺少時長時改用檔案大小或工作數。
 
-![開發版功能 · 檔名辨識與總進度](docs/images/zh-TW/rules.png)
+![檔名辨識與總進度](docs/images/zh-TW/rules.png)
 
-### 開發版 · 影片方向檢查
-
-[下載旋轉測試版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+### 影片方向檢查
 
 每日合併用紅框標記帶旋轉資訊或顯示為直式的片段。預覽已套用檔案角度。若同日有相同像素尺寸、未旋轉的橫拍片，系統會自動抵銷把橫式標成直式的 90° 或 270° 標記。真正的直拍片可能被誤判，可選原始方向還原。180° 依檔案標記顯示，沒有角度資訊時請目視確認。
 
@@ -82,11 +87,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 若校正後的角度一致且影音格式相容，可直接合併。不同角度混合時會重新編碼。下圖為 Android 15 模擬器上的合成測試影片。
 
-![開發版 · 影片方向檢查](docs/images/zh-TW/angle.png)
+![影片方向檢查](docs/images/zh-TW/angle.png)
 
 ### 滑動預覽與縮圖時間軸
-
-[下載時間軸測試版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
 在「每日合併」或「自訂合併」點開影片，向左滑看下一部、向右滑回上一部。影片會跟著手指移動，滑動距離不足時會回彈。點選或拖動縮圖時間軸可跳轉播放位置，黃線表示目前位置。拖曳兩端白色把手調整保留範圍，暗色區域會裁掉。按右側還原圖示可恢復完整片長。
 
@@ -98,15 +101,13 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ### 合併進度與背景通知
 
-[下載合併進度測試版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
-
 合併開始後就可以切換 App。允許通知後，下拉通知欄可查看整體百分比、檔名和處理狀態，展開可看轉碼原因，點通知回到 App。請保持來源裝置連線，勿強制停止 App。
 
 每日合併的進度卡會固定在上方，下方整區可捲動。藍色標記指出正在處理的影片，已處理的縮圖會變暗。請以最後的合併結果確認輸出成功。
 
 ![模擬器示範影片的合併進度和已處理縮圖](docs/images/zh-TW/progress.png)
 
-[查看 Android 15 模擬器的背景進度通知](docs/images/zh-TW/notification.png)
+[查看 Android 15 模擬器的背景通知（繁體中文）](docs/images/zh-TW/notification.png)
 
 ## 輸出位置與限制
 

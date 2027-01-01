@@ -6,19 +6,28 @@
 
 Convierte los MP4 de la tarjeta de memoria en un vídeo por día o elige tus mejores tomas, ordénalas y corrige su orientación. Todo se procesa en tu teléfono o tableta Android sin modificar los originales.
 
-**[↓ Descargar APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[Notas de la versión y SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+**[↓ Descargar APK · v1.0.6](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.6/VideoMerger-v1.0.6.apk)**　 · 　[Notas de la versión y SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.6)　 · 　Android 12+
 
 </div>
 
-![Vista Daily con grupos por fecha, miniaturas y aviso de vídeo vertical](images/en/daily.png)
+![Miniaturas del día y avisos de orientación](images/en/daily.png)
 
-_Capturas reales de la versión 1.0.5 en un emulador de Android 15. La guía en español muestra la interfaz en inglés con paisajes sintéticos creados para la demostración._
+_Capturas de la interfaz en inglés en un emulador de Android 15 con paisajes sintéticos._
+
+## Novedades de la versión 1.0.6
+
+- Detección de fechas y reglas de nombres personalizadas
+- Corrección automática según los metadatos MP4 y giro manual
+- Deslizamiento entre vídeos y recorte en la tira de miniaturas
+- Progreso, archivo y motivo de recodificación en la notificación
 
 ## Instalación e idioma
 
-1. En Android 12 o posterior, descarga **VideoMerger-v1.0.5.apk**. Los archivos Source code están destinados al desarrollo.
+1. En Android 12 o posterior, descarga **VideoMerger-v1.0.6.apk**. Los archivos Source code están destinados al desarrollo.
 2. Abre el APK. Si Android pide permiso para instalarlo, comprueba el origen y autoriza solo el navegador o gestor de archivos utilizado. Puedes retirar el permiso después.
 3. En **Settings → Language** elige inglés, chino tradicional, chino simplificado, japonés o el idioma del sistema. En dispositivos en español se usa el inglés por defecto. Permite las notificaciones cuando se soliciten para seguir el progreso.
+
+> Puedes actualizar la versión oficial 1.0.5 sin desinstalarla. La aplicación de prueba tiene sus propios ajustes y permisos de acceso a carpetas.
 
 ## De la tarjeta al vídeo final
 
@@ -43,7 +52,7 @@ Para otros nombres, vídeos de varios días o resoluciones distintas de 4K, abre
 
 ### Reproducción y giro
 
-Pulsa una miniatura para reproducir, mover la barra, saltar cinco segundos o cambiar de vídeo. Un borde rojo y un signo de exclamación indican un vídeo vertical. Elige 90° a la izquierda o derecha, o 180°, y pulsa **Apply**. Comprueba visualmente si hay vídeos horizontales boca abajo.
+Toca una miniatura para reproducir el vídeo o saltar cinco segundos hacia delante o atrás. Comprueba la orientación de los vídeos con borde rojo y signo de exclamación. Conserva la corrección, restaura la orientación original o gira 90° a izquierda o derecha o 180°. Pulsa **Apply** para confirmar.
 
 > En el vídeo 5, el cielo aparece a la derecha. Abre la miniatura, elige **Left 90°** y marca **Include in merge**. Comprueba que el cielo quede arriba antes de aplicar el cambio.
 
@@ -53,11 +62,9 @@ En **Settings** puedes activar el tema oscuro y configurar y probar por separado
 
 | Reproducción y giro | Ajustes y avisos de finalización |
 | :---: | :---: |
-| ![Vista previa del vídeo 5 girado 90° a la izquierda con la barra de reproducción](images/en/preview.png) | ![Ajustes de idioma, tema oscuro, sonido y vibración](images/en/settings.png) |
+| ![Vista previa y controles de giro](images/en/preview.png) | ![Ajustes de idioma, tema oscuro, sonido y vibración](images/en/settings.png) |
 
-### Versión de desarrollo · Nombres y progreso
-
-Estas funciones requieren compilar el código actual. No se incluyen en la v1.0.5.
+### Nombres y progreso
 
 Abre **Settings → Filename recognition → Configure and test**. El modo automático reconoce fechas como `20261228_114234` y `2026-12-28`. Completa fechas u horas ausentes con metadatos. La fecha de modificación es opcional. Las fechas no válidas o contradictorias quedan pendientes de revisión.
 
@@ -70,11 +77,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 Guarda y activa las plantillas por prioridad. La prueba solo lee los nombres. Aplica y vuelve a analizar para reagrupar sin renombrar. El progreso total incluye el día en curso y se pondera por duración o, si falta, por tamaño o número de tareas.
 
-![Versión de desarrollo · Nombres y progreso](images/en/rules.png)
+![Nombres y progreso](images/en/rules.png)
 
-### Versión de desarrollo · Orientación
-
-[Descargar el APK de prueba de orientación](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+### Orientación
 
 Daily marca en rojo los clips verticales o con giro. La vista previa aplica el giro del archivo. Si ese día hay otro vídeo horizontal de las mismas dimensiones sin giro, Daily anula las etiquetas de 90° o 270° que vuelven vertical la imagen horizontal. Para tomas verticales reales, elige Original. El giro de 180° se aplica una sola vez. Sin datos de giro, comprueba la imagen.
 
@@ -82,11 +87,9 @@ Pulsa la miniatura → ⓘ → Copy details para comparar dimensiones, las dos l
 
 Si los formatos son compatibles y los ángulos corregidos coinciden, se puede unir directamente. Los ángulos distintos requieren recodificación. La captura muestra vídeos sintéticos en un emulador de Android 15.
 
-![Versión de desarrollo · Orientación](images/en/angle.png)
+![Orientación](images/en/angle.png)
 
 ### Deslizamiento y edición en la tira de miniaturas
-
-[Descargar el APK de prueba de la línea de tiempo](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
 En Daily o Custom, desliza hacia la izquierda para avanzar o hacia la derecha para volver. La imagen sigue el dedo y vuelve a su sitio si el gesto es corto. Toca o arrastra sobre las miniaturas para mover la línea amarilla de reproducción. Ajusta los tiradores blancos para recortar las zonas oscuras. El icono de restauración restablece el vídeo.
 
@@ -98,13 +101,13 @@ Al cambiar de vídeo se conservan los ajustes pendientes. Apply guarda todos los
 
 ### Progreso y notificaciones en segundo plano
 
-[Descargar el APK de prueba del progreso de la unión](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
-
 Una vez iniciada la unión, puedes cambiar de aplicación. Permite las notificaciones para ver el porcentaje total, el nombre del archivo y la etapa actual. Amplía la notificación para ver el motivo de la recodificación o tócala para volver. Mantén la fuente conectada y evita forzar el cierre de la aplicación.
 
 En Daily puedes desplazar toda la zona bajo el panel fijo de progreso. Una marca azul indica el vídeo actual y las miniaturas procesadas se oscurecen. Comprueba el resultado final para confirmar que se guardó el archivo.
 
 ![Progreso y miniaturas procesadas con vídeos de ejemplo en un emulador en inglés](images/en/progress.png)
+
+[Ver la notificación en Android 15 (chino tradicional)](images/zh-TW/notification.png)
 
 ## Resultados y límites
 

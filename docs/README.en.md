@@ -6,19 +6,28 @@
 
 Turn a card full of MP4 clips into one video per day, or pick your own highlights, reorder them and correct their orientation. Everything runs locally on your Android phone or tablet. Your originals stay untouched.
 
-**[↓ Download APK · v1.0.5](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.5/VideoMerger-v1.0.5.apk)**　 · 　[Release notes and SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)　 · 　Android 12+
+**[↓ Download APK · v1.0.6](https://github.com/7mentori/VideoMerger-Android/releases/download/v1.0.6/VideoMerger-v1.0.6.apk)**　 · 　[Release notes and SHA-256](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.6)　 · 　Android 12+
 
 </div>
 
-![Daily view with dated groups, clip thumbnails and a portrait warning](images/en/daily.png)
+![Daily thumbnails and orientation alerts](images/en/daily.png)
 
-_Real screenshots of v1.0.5 running on an Android 15 emulator. The landscape clips are synthetic examples made for this guide._
+_Screenshots from an Android 15 emulator using synthetic landscape clips._
+
+## New in v1.0.6
+
+- Detect recording dates or define filename rules
+- Correct orientation using MP4 metadata and adjust it manually
+- Swipe between clips and trim on the filmstrip
+- Follow progress, filenames and encoding reasons in notifications
 
 ## Installation and language
 
-1. On Android 12 or later, download **VideoMerger-v1.0.5.apk**. The Source code archives are for developers.
+1. On Android 12 or later, download **VideoMerger-v1.0.6.apk**. The Source code archives are for developers.
 2. Open the APK. If Android asks for installation access, verify the source and allow only the browser or file manager you used. You can revoke access after installation.
 3. Under **Settings → Language**, choose English, Traditional Chinese, Simplified Chinese, Japanese or the system default. Allow notifications when prompted so you can follow the merge.
+
+> Install over the official v1.0.5 release without uninstalling it. The preview app has separate settings and folder permissions.
 
 ## From memory card to finished video
 
@@ -43,7 +52,7 @@ For other filenames, highlights across several days or non-4K clips, choose **Cu
 
 ### Playback and rotation
 
-Tap a thumbnail to play, scrub, jump five seconds or switch clips. A red outline and exclamation mark identify portrait clips. Choose left 90°, right 90° or 180° and tap **Apply**. Check for upside-down landscape clips yourself.
+Tap a thumbnail to play the clip or skip five seconds in either direction. Check clips marked with a red border and an exclamation mark. Keep the correction, restore the original orientation, turn 90° left or right, or rotate 180°. Tap **Apply** to confirm.
 
 > In clip 5 above, the sky is on the right. Tap the thumbnail, choose **Left 90°** and check **Include in merge**. The sky should be at the top before you apply the change.
 
@@ -53,11 +62,9 @@ Switch to dark mode or set and test 1–10 tones and vibrations independently. T
 
 | Playback and rotation | Settings and completion alerts |
 | :---: | :---: |
-| ![Clip 5 rotated left by 90° with the playback timeline](images/en/preview.png) | ![Language, dark theme, tones and vibration settings](images/en/settings.png) |
+| ![Video preview and rotation controls](images/en/preview.png) | ![Language, dark theme, tones and vibration settings](images/en/settings.png) |
 
-### Development build · Filename recognition and progress
-
-These features are available in builds from current source, after v1.0.5.
+### Filename recognition and progress
 
 Open **Settings → Filename recognition → Configure and test**. Automatic mode accepts names with dates like `20261228_114234` or `2026-12-28`. MP4 metadata fills missing dates or times. Modification dates are opt-in. Invalid or conflicting dates are flagged for review.
 
@@ -70,11 +77,9 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 Save, enable and order templates. The first valid match wins. **Test folder filenames** reads names only. Apply and rescan to regroup without renaming originals. Overall progress includes work within each day, weighted by duration, then file size or job count when necessary.
 
-![Development build · Filename recognition and progress](images/en/rules.png)
+![Filename recognition and progress](images/en/rules.png)
 
-### Development build · Orientation
-
-[Download the orientation preview APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+### Orientation
 
 Daily marks rotated or portrait clips in red. Previews honor the file rotation. When an unrotated landscape clip with the same pixel dimensions exists on the same day, Daily cancels 90° or 270° tags that turn landscape pixels upright into portrait. This can misidentify intentional portrait shots. Choose Original to restore the tag. A 180° tag is applied once. Verify clips without rotation data visually.
 
@@ -82,11 +87,9 @@ Tap a thumbnail → ⓘ → Copy details to compare pixel dimensions, two Androi
 
 Compatible tracks with the same resulting rotation can merge directly. Mixed angles require re-encoding. The Android 15 emulator below shows synthetic clips.
 
-![Development build · Orientation](images/en/angle.png)
+![Orientation](images/en/angle.png)
 
 ### Swipe and edit on the filmstrip
-
-[Download the timeline preview APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
 Open a clip in Daily or Custom. Swipe left for the next video or right for the previous one. The preview follows your finger and snaps back on a short drag. Tap or drag on the filmstrip to seek. The yellow line shows the playhead. Move the white handles to trim away the shaded parts. The restore icon resets this clip.
 
@@ -98,13 +101,13 @@ Swiping keeps pending edits. Apply saves all edits from this preview and Cancel 
 
 ### Merge progress and background notifications
 
-[Download the merge progress preview APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
-
 Once merging starts, you can switch apps. Allow notifications to see the overall percentage, filename and processing stage. Expand the notification for the encoding reason or tap it to return. Keep the source connected and avoid force-stopping the app.
 
 In Daily, scroll the whole page below the fixed progress card. A blue badge marks the current clip and processed thumbnails dim. Check the final result to confirm the file was saved.
 
 ![Merge progress and processed thumbnails with demo clips on an emulator](images/en/progress.png)
+
+[View the background notification on Android 15 (Traditional Chinese)](images/zh-TW/notification.png)
 
 ## Output and limits
 

@@ -11,11 +11,13 @@ internal data class MergeFormat(
     val size: FrameSize,
     val fps: Int?,
     val signature: String?,
-    val turn: Turn = Turn.NONE
+    val turn: Turn = Turn.NONE,
+    val rotation: Int = 0
 )
 
 internal fun List<VideoClip>.mergeIssue(): String? = checkFormats(map {
-    MergeFormat(it.outputSize, it.frameRate, it.formatSignature, it.turn)
+    MergeFormat(it.outputSize, it.frameRate, it.formatSignature,
+        if (it.turn == it.automaticTurn) Turn.NONE else it.turn, it.outputRotation)
 })?.let { localized(it) }
 
 // Use the same rules in the custom list and after reopening the sources for export.
@@ -35,7 +37,7 @@ internal fun checkFormats(formats: List<MergeFormat>): Int? {
     }
     if (formats.any { it.signature == null }) return R.string.format_missing
     // Rotation re-encodes the video track. Audio still needs to match.
-    if (formats.any { it.turn != Turn.NONE }) {
+    if (formats.any { it.turn != Turn.NONE || it.rotation != first.rotation }) {
         if (formats.map { it.signature?.substringAfter("};AUDIO{") }.distinct().size > 1) {
             return R.string.audio_mismatch
         }

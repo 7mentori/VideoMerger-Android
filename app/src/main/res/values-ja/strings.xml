@@ -332,4 +332,21 @@
     <string name="rule_generate">"形式を生成"</string>
     <string name="rule_sequence">"連番 %1$s"</string>
     <string name="rule_bad_pick">"名前を読み取れる MP4 を選択してください。"</string>
+    <string name="video_details">"動画情報"</string>
+    <string name="raw_dimensions">"記録サイズ"</string>
+    <string name="tag_dimensions">"回転情報の適用後"</string>
+    <string name="angle_adjustment">"追加の回転"</string>
+    <string name="angle_result">"プレビュー・時計回りの合計"</string>
+    <string name="track_codecs">"映像・音声"</string>
+    <string name="mp4_date">"MP4 内の日付"</string>
+    <string name="not_reported">"情報なし"</string>
+    <string name="angle_aligned">"自動で横向き · 元 %1$s°"</string>
+    <string name="angle_metadata">"回転情報 %1$s° を適用"</string>
+    <string name="angle_review">"向きを確認"</string>
+    <string name="angle_count">"向きを確認 · 赤枠 %1$s 本"</string>
+    <string name="angle_explain">"横長の映像に縦向きの指定があります。同日に同じサイズの横動画があるため指定を相殺しました。縦撮影の場合は元の向きに戻してください。"</string>
+    <string name="angle_unknown">"0° 以外の回転情報はありません。上下や向きをプレビューで確認してください。"</string>
+    <string name="angle_applied">"プレビューには回転情報が反映されています。向きが正しければ調整は不要です。"</string>
+    <string name="copy_details">"情報をコピー"</string>
+    <string name="details_copied">"コピーしました"</string>
 </resources>

@@ -18,6 +18,7 @@ import com.videomerger.tablet.model.DailyGroup
 import com.videomerger.tablet.model.ScanIssue
 import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.model.shootingOrder
+import com.videomerger.tablet.model.orientDaily
 import com.videomerger.tablet.storage.SafSourceRepository
 import com.videomerger.tablet.storage.MediaStoreOutputRepository
 import java.time.LocalDate
@@ -150,7 +151,7 @@ class DailyAnalyzer(private val context: Context) {
         val existingDates = outputRepository.existingCompletedDailyDates()
 
         val groups = allDates.map { date ->
-            val valid = groupedValid[date].orEmpty().sortedWith(shootingOrder)
+            val valid = groupedValid[date].orEmpty().orientDaily().sortedWith(shootingOrder)
 
             val skipped = groupedSkipped[date].orEmpty().toMutableList()
 

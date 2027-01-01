@@ -6,7 +6,7 @@ import com.videomerger.tablet.localized
 
 import android.content.Context
 import com.videomerger.tablet.media.RotatingMerger
-import com.videomerger.tablet.model.Turn
+import com.videomerger.tablet.model.requiresTranscoding
 import android.os.SystemClock
 import com.videomerger.tablet.media.NativeMp4Merger
 import com.videomerger.tablet.media.VideoInspector
@@ -168,7 +168,7 @@ class MergeCoordinator(private val context: Context) {
                                 clip.sizeBytes,
                                 clip.parsedName,
                                 inspection
-                            ).copy(turn = clip.turn)
+                            ).copy(turn = clip.turn, automaticTurn = clip.automaticTurn)
                         }
                     }
                 }
@@ -206,7 +206,7 @@ class MergeCoordinator(private val context: Context) {
                     break
                 }
 
-                val rotating = validClips.any { it.turn != Turn.NONE }
+                val rotating = validClips.requiresTranscoding()
                 val formatIssue = validClips.mergeIssue()
                 if (formatIssue != null) {
                     results += MergeItemResult(

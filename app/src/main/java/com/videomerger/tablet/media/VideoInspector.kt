@@ -167,9 +167,7 @@ object VideoInspector {
                 append("|width=").append(safeInt(format, MediaFormat.KEY_WIDTH))
                 append("|height=").append(safeInt(format, MediaFormat.KEY_HEIGHT))
                 append("|fps=").append(frameRate ?: "UNKNOWN")
-                append("|rotation=").append(
-                    safeInt(format, MediaFormat.KEY_ROTATION)
-                )
+                // Display matrices are checked separately from the encoded stream signature.
             } else {
                 append("|sample-rate=").append(
                     safeInt(format, MediaFormat.KEY_SAMPLE_RATE)

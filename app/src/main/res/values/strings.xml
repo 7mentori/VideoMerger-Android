@@ -332,4 +332,21 @@
     <string name="rule_generate">"Generate pattern"</string>
     <string name="rule_sequence">"Sequence %1$s"</string>
     <string name="rule_bad_pick">"Choose a readable MP4 filename."</string>
+    <string name="video_details">"Video information"</string>
+    <string name="raw_dimensions">"Encoded pixels"</string>
+    <string name="tag_dimensions">"After metadata"</string>
+    <string name="angle_adjustment">"Additional rotation"</string>
+    <string name="angle_result">"Preview · net clockwise angle"</string>
+    <string name="track_codecs">"Video · Audio"</string>
+    <string name="mp4_date">"MP4 date"</string>
+    <string name="not_reported">"Not reported"</string>
+    <string name="angle_aligned">"Auto landscape · source %1$s°"</string>
+    <string name="angle_metadata">"Metadata %1$s° applied"</string>
+    <string name="angle_review">"Check orientation"</string>
+    <string name="angle_count">"Check orientation · %1$s clips in red"</string>
+    <string name="angle_explain">"The file labels landscape pixels as portrait. A same-size landscape clip was found on this date, so the tag was reversed. Choose Original to follow the file instead."</string>
+    <string name="angle_unknown">"No nonzero rotation was reported. Check the preview for upside-down or sideways video."</string>
+    <string name="angle_applied">"The preview already includes the file rotation. Adjust only if the image still looks wrong."</string>
+    <string name="copy_details">"Copy details"</string>
+    <string name="details_copied">"Copied"</string>
 </resources>

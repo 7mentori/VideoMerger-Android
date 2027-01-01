@@ -50,6 +50,8 @@ internal fun PreviewPlayer(
     val removed = remember { mutableStateMapOf<Uri, Boolean>() }
     val clip = queue.clips[index]
     val turn = turns[clip.uri] ?: clip.turn
+    var info by remember(clip.uri) { mutableStateOf(false) }
+    if (info) VideoDetails(clip, turn) { info = false }
     val custom = queue.date == null
     val player = remember { ExoPlayer.Builder(context.applicationContext).build().apply {
         setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -152,6 +154,9 @@ internal fun PreviewPlayer(
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         Text("${index + 1} / ${queue.clips.size}")
+                        IconButton(onClick = { player.pause(); info = true }) {
+                            Icon(Icons.Default.Info, stringResource(R.string.video_details))
+                        }
                         IconButton(onClick = close) { Icon(Icons.Default.Close, stringResource(R.string.dismiss_preview)) }
                     }
                     Row(Modifier.height(videoHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

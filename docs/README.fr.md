@@ -72,6 +72,18 @@ Enregistrez, activez et classez les modèles par priorité. Le test ne lit que l
 
 ![Version de développement · Noms et progression](images/en/rules.png)
 
+### Version de développement · Orientation
+
+[Télécharger l’APK de test de rotation](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+
+Daily encadre en rouge les clips verticaux ou portant une rotation. L’aperçu applique la rotation du fichier. Si une vidéo horizontale de mêmes dimensions sans rotation existe le même jour, Daily annule les rotations de 90° ou 270° qui la rendent verticale. Pour une vraie prise verticale, choisissez Original. La rotation de 180° est appliquée une fois. Sans indication, vérifiez visuellement.
+
+Touchez la vignette → ⓘ → Copy details pour comparer les dimensions, les deux valeurs Android et le résultat. Vérifiez le nom et la date avant le partage.
+
+Si les formats sont compatibles et les angles corrigés identiques, la fusion peut être directe. Des angles différents nécessitent un réencodage. La capture montre des vidéos de synthèse sur un émulateur Android 15.
+
+![Version de développement · Orientation](images/en/angle.png)
+
 ## Sortie et limites
 
 - Les vidéos sont enregistrées dans `Movies/VideoMerger/`. Un numéro évite d’écraser un fichier existant. Une interruption peut laisser un fichier partiel.

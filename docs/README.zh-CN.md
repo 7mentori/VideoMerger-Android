@@ -72,6 +72,18 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ![开发版功能 · 文件名识别和总进度](images/zh-CN/rules.png)
 
+### 开发版 · 视频方向检查
+
+[下载旋转测试版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+
+每日合并用红框标记有旋转信息或显示为竖屏的视频。预览已应用文件角度。同一天有相同像素尺寸且未旋转的横屏视频时，系统会抵消把横屏标为竖屏的 90° 或 270° 标记。真正的竖拍视频可能被误判，可选择原始方向还原。180° 按文件标记显示。缺少角度时请手动确认。
+
+点击缩略图 → ⓘ → 复制信息，对照原始尺寸、两个 Android 读数和应用后的方向。分享前请检查文件名和日期。
+
+校正后角度一致且音视频格式兼容时可直接合并。角度不同时会重新编码。下图为 Android 15 模拟器中的合成测试视频。
+
+![开发版 · 视频方向检查](images/zh-CN/angle.png)
+
 ## 输出位置和限制
 
 - 成品保存在 `Movies/VideoMerger/`。文件重名时自动添加序号。中断时可能留下未完成文件。

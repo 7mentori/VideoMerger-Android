@@ -72,6 +72,18 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ![개발 버전 · 파일명 인식 및 진행률](images/en/rules.png)
 
+### 개발 버전 · 동영상 방향
+
+[회전 테스트 APK 다운로드](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+
+Daily는 회전 정보가 있거나 세로인 영상을 빨간색으로 표시합니다. 미리보기는 파일의 회전 정보를 반영합니다. 같은 날 동일한 픽셀 크기의 회전 없는 가로 영상이 있으면 가로 영상을 세로로 만드는 90° 또는 270° 태그를 상쇄합니다. 실제 세로 촬영 영상은 Original로 되돌리세요. 180°는 한 번 적용되며 각도 정보가 없으면 직접 확인하세요.
+
+썸네일 → ⓘ → Copy details에서 원본 크기, Android 회전 값 두 개와 결과를 비교합니다. 공유 전 파일명과 날짜를 확인하세요.
+
+보정 후 각도가 같고 형식이 호환되면 바로 병합할 수 있습니다. 각도가 다르면 다시 인코딩합니다. 아래는 Android 15 에뮬레이터에서 합성 영상으로 시험한 화면입니다.
+
+![개발 버전 · 동영상 방향](images/en/angle.png)
+
 ## 저장 위치와 제한 사항
 
 - 결과는 `Movies/VideoMerger/`에 저장됩니다. 같은 이름이 있으면 번호가 붙습니다. 중단하면 미완성 파일이 남을 수 있습니다.

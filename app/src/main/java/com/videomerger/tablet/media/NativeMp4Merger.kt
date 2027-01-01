@@ -97,7 +97,8 @@ class NativeMp4Merger(private val context: Context) {
                         localized(R.string.mixed_formats)
                     )
 
-                if (inspection.frameRate == null) {
+                if (inspection.frameRate == null || inspection.sourceRotation != clip.sourceRotation ||
+                    clip.outputRotation != clips.first().outputRotation) {
                     throw MergeEngineException(
                         localized(R.string.mixed_formats)
                     )
@@ -132,18 +133,7 @@ class NativeMp4Merger(private val context: Context) {
                 templateTracks.audioFormat
             )
 
-            val rotation =
-                if (templateTracks.videoFormat.containsKey(MediaFormat.KEY_ROTATION)) {
-                    runCatching {
-                        templateTracks.videoFormat.getInteger(MediaFormat.KEY_ROTATION)
-                    }.getOrDefault(0)
-                } else {
-                    0
-                }
-
-            if (rotation in setOf(90, 180, 270)) {
-                activeMuxer.setOrientationHint(rotation)
-            }
+            activeMuxer.setOrientationHint(clips.first().outputRotation)
 
             activeMuxer.start()
             started = true

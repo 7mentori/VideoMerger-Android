@@ -16,6 +16,7 @@ import com.videomerger.tablet.media.ThumbnailCache
 import com.videomerger.tablet.model.isMp4Name
 import com.videomerger.tablet.model.moving
 import com.videomerger.tablet.model.shootingOrder
+import com.videomerger.tablet.model.requiresTranscoding
 import com.videomerger.tablet.media.VideoNameParser
 import com.videomerger.tablet.media.NamingOptions
 import com.videomerger.tablet.media.mergeIssue
@@ -449,7 +450,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         var largestTemp = 0L
         val estimated = request.jobs.sumOf { job ->
             val bytes = job.clips.sumOf { it.sizeBytes.coerceAtLeast(0L) }
-            if (job.clips.any { it.turn != Turn.NONE }) largestTemp = maxOf(largestTemp, bytes)
+            if (job.clips.requiresTranscoding()) largestTemp = maxOf(largestTemp, bytes)
             bytes
         } + largestTemp
         val free = StorageSpace.availableBytes()

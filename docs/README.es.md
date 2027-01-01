@@ -72,6 +72,18 @@ Guarda y activa las plantillas por prioridad. La prueba solo lee los nombres. Ap
 
 ![Versión de desarrollo · Nombres y progreso](images/en/rules.png)
 
+### Versión de desarrollo · Orientación
+
+[Descargar el APK de prueba de orientación](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+
+Daily marca en rojo los clips verticales o con giro. La vista previa aplica el giro del archivo. Si ese día hay otro vídeo horizontal de las mismas dimensiones sin giro, Daily anula las etiquetas de 90° o 270° que vuelven vertical la imagen horizontal. Para tomas verticales reales, elige Original. El giro de 180° se aplica una sola vez. Sin datos de giro, comprueba la imagen.
+
+Pulsa la miniatura → ⓘ → Copy details para comparar dimensiones, las dos lecturas de Android y el resultado. Revisa el nombre y la fecha antes de compartir.
+
+Si los formatos son compatibles y los ángulos corregidos coinciden, se puede unir directamente. Los ángulos distintos requieren recodificación. La captura muestra vídeos sintéticos en un emulador de Android 15.
+
+![Versión de desarrollo · Orientación](images/en/angle.png)
+
 ## Resultados y límites
 
 - Los vídeos se guardan en `Movies/VideoMerger/`. Se añade un número para evitar sobrescrituras. Una interrupción puede dejar un archivo parcial.

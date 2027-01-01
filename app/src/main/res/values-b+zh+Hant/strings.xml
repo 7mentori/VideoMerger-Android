@@ -332,4 +332,21 @@
     <string name="rule_generate">"產生格式"</string>
     <string name="rule_sequence">"流水號 %1$s"</string>
     <string name="rule_bad_pick">"請選擇能讀取檔名的 MP4。"</string>
+    <string name="video_details">"影片資訊"</string>
+    <string name="raw_dimensions">"原始像素尺寸"</string>
+    <string name="tag_dimensions">"套用檔案角度後"</string>
+    <string name="angle_adjustment">"額外旋轉"</string>
+    <string name="angle_result">"預覽尺寸 · 總順時針角度"</string>
+    <string name="track_codecs">"影片 · 音訊"</string>
+    <string name="mp4_date">"MP4 內部日期"</string>
+    <string name="not_reported">"未提供"</string>
+    <string name="angle_aligned">"自動回正 · 原始 %1$s°"</string>
+    <string name="angle_metadata">"已套用檔案角度 %1$s°"</string>
+    <string name="angle_review">"請確認方向"</string>
+    <string name="angle_count">"方向提示 · 紅框 %1$s 部"</string>
+    <string name="angle_explain">"檔案將橫式像素標成直式。當天有相同尺寸的橫拍片，已自動抵銷旋轉。若原本就是直拍，請選「原始方向」。"</string>
+    <string name="angle_unknown">"未讀到非零旋轉角度。若畫面倒置或側躺，請在預覽中手動調整。"</string>
+    <string name="angle_applied">"預覽已套用影片的旋轉資訊。若畫面方向正確，不必再轉一次。"</string>
+    <string name="copy_details">"複製資訊"</string>
+    <string name="details_copied">"已複製"</string>
 </resources>

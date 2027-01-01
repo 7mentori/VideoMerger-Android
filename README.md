@@ -72,6 +72,18 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ![開發版功能 · 檔名辨識與總進度](docs/images/zh-TW/rules.png)
 
+### 開發版 · 影片方向檢查
+
+[下載旋轉測試版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+
+每日合併用紅框標記帶旋轉資訊或顯示為直式的片段。預覽已套用檔案角度。若同日有相同像素尺寸、未旋轉的橫拍片，系統會自動抵銷把橫式標成直式的 90° 或 270° 標記。真正的直拍片可能被誤判，可選原始方向還原。180° 依檔案標記顯示，沒有角度資訊時請目視確認。
+
+點縮圖 → ⓘ → 複製資訊，對照原始尺寸、兩個 Android 讀值與套用後的方向。分享前請確認檔名和日期可以公開。
+
+若校正後的角度一致且影音格式相容，可直接合併。不同角度混合時會重新編碼。下圖為 Android 15 模擬器上的合成測試影片。
+
+![開發版 · 影片方向檢查](docs/images/zh-TW/angle.png)
+
 ## 輸出位置與限制
 
 - 成品在 `Movies/VideoMerger/`。遇到同名檔案會加上序號。中斷時可能留有未完成檔案。

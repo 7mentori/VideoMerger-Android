@@ -72,6 +72,18 @@ Save, enable and order templates. The first valid match wins. **Test folder file
 
 ![Development build · Filename recognition and progress](images/en/rules.png)
 
+### Development build · Orientation
+
+[Download the orientation preview APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-rotation-1/VideoMerger-rotation-preview-1.apk)
+
+Daily marks rotated or portrait clips in red. Previews honor the file rotation. When an unrotated landscape clip with the same pixel dimensions exists on the same day, Daily cancels 90° or 270° tags that turn landscape pixels upright into portrait. This can misidentify intentional portrait shots. Choose Original to restore the tag. A 180° tag is applied once. Verify clips without rotation data visually.
+
+Tap a thumbnail → ⓘ → Copy details to compare pixel dimensions, two Android rotation readings and the preview. Check the filename and date before sharing.
+
+Compatible tracks with the same resulting rotation can merge directly. Mixed angles require re-encoding. The Android 15 emulator below shows synthetic clips.
+
+![Development build · Orientation](images/en/angle.png)
+
 ## Output and limits
 
 - Find exports in `Movies/VideoMerger/`. A numeric suffix prevents overwrites. Interrupted jobs may leave partial files.

@@ -7,6 +7,25 @@ class FrameSizeTest {
     private val landscape = FrameSize(3840, 2160)
     private val portrait = FrameSize(2160, 3840)
 
+    @Test fun recoverLandscapeOnlyForMatchingReferenceAndQuarterTurn() {
+        val reference = setOf(landscape)
+        assertEquals(Turn.LEFT, landscapeCorrection(landscape, 90, reference))
+        assertEquals(Turn.RIGHT, landscapeCorrection(landscape, 270, reference))
+        assertEquals(Turn.NONE, landscapeCorrection(landscape, 90, emptySet()))
+        assertEquals(Turn.NONE, landscapeCorrection(FrameSize(1920, 1080), 90, reference))
+        assertEquals(Turn.NONE, landscapeCorrection(portrait, 90, reference))
+        assertEquals(Turn.NONE, landscapeCorrection(landscape, 180, reference))
+        assertEquals(Turn.NONE, landscapeCorrection(portrait, 0, reference))
+    }
+
+    @Test fun rotationAppliedExactlyOnceWithOverride() {
+        assertEquals(0, outputRotation(90, Turn.LEFT))
+        assertEquals(0, outputRotation(270, Turn.RIGHT))
+        assertEquals(90, outputRotation(90, Turn.NONE))
+        assertEquals(180, outputRotation(180, Turn.NONE))
+        assertEquals(0, outputRotation(180, Turn.HALF))
+    }
+
     @Test fun orientationUsesDisplayDimensions() {
         assertTrue(portrait.portrait)
         assertTrue(landscape.rotate(90).portrait)

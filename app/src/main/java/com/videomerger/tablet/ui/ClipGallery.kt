@@ -92,10 +92,10 @@ private fun ClipTile(
 ) {
     val colors = MaterialTheme.colorScheme
     val rotated = clip.turn != Turn.NONE
-    val portrait = clip.outputSize.portrait
+    val warning = if (remove == null) clip.orientationWarning else clip.outputSize.portrait
     val warningRed = Color(0xFFDC2626)
     val border = when {
-        portrait -> BorderStroke(3.dp, warningRed)
+        warning -> BorderStroke(3.dp, warningRed)
         rotated -> BorderStroke(3.dp, Color(0xFFF47B13))
         checked -> BorderStroke(2.dp, colors.primary)
         else -> BorderStroke(1.dp, colors.outlineVariant)
@@ -105,9 +105,9 @@ private fun ClipTile(
         Column(Modifier.padding(6.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(11.dp))) {
                 Frame(clip, clip.turn)
-                if (portrait) {
+                if (warning) {
                     Icon(
-                        Icons.Default.Error, contentDescription = stringResource(R.string.portrait_warning),
+                        Icons.Default.Error, contentDescription = stringResource(R.string.angle_review),
                         tint = warningRed,
                         modifier = Modifier.align(Alignment.TopEnd).padding(7.dp)
                             .size(28.dp).background(Color.White, CircleShape)
@@ -133,6 +133,7 @@ private fun ClipTile(
                     Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             DateSourceLabel(clip.parsedName?.source)
+            if (remove == null) OrientationLabel(clip)
             if (clip.issue != null) Text(clip.issue, color = colors.error, style = MaterialTheme.typography.labelMedium)
             if (rotated) {
                 Surface(color = Color(0xFFFFDBAC), contentColor = Color(0xFF763000),

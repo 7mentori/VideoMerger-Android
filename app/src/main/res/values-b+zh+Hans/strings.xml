@@ -332,4 +332,21 @@
     <string name="rule_generate">"生成格式"</string>
     <string name="rule_sequence">"序号 %1$s"</string>
     <string name="rule_bad_pick">"请选择能读取文件名的 MP4。"</string>
+    <string name="video_details">"视频信息"</string>
+    <string name="raw_dimensions">"原始像素尺寸"</string>
+    <string name="tag_dimensions">"应用文件角度后"</string>
+    <string name="angle_adjustment">"额外旋转"</string>
+    <string name="angle_result">"预览尺寸 · 总顺时针角度"</string>
+    <string name="track_codecs">"视频 · 音频"</string>
+    <string name="mp4_date">"MP4 内部日期"</string>
+    <string name="not_reported">"未提供"</string>
+    <string name="angle_aligned">"自动转正 · 原始 %1$s°"</string>
+    <string name="angle_metadata">"已应用文件角度 %1$s°"</string>
+    <string name="angle_review">"请确认方向"</string>
+    <string name="angle_count">"方向提示 · 红框 %1$s 个"</string>
+    <string name="angle_explain">"文件将横屏像素标为竖屏。当天有相同尺寸的横屏视频，已自动抵消旋转。若原本就是竖拍，请选择原始方向。"</string>
+    <string name="angle_unknown">"未读取到非零旋转角度。若画面倒置或侧躺，请在预览中手动调整。"</string>
+    <string name="angle_applied">"预览已应用视频的旋转信息。若画面方向正确，无需再次旋转。"</string>
+    <string name="copy_details">"复制信息"</string>
+    <string name="details_copied">"已复制"</string>
 </resources>

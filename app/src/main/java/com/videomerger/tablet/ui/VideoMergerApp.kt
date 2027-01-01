@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.videomerger.tablet.model.shootingOrder
+import com.videomerger.tablet.model.requiresTranscoding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -617,7 +618,7 @@ private fun DailyScreen(
         clips.map { it.outputSize }.distinct().size > 1
     }?.key
     val extraBytes = selections.values.maxOfOrNull { clips ->
-        if (clips.any { it.turn != Turn.NONE }) clips.sumOf { it.sizeBytes.coerceAtLeast(0L) } else 0L
+        if (clips.requiresTranscoding()) clips.sumOf { it.sizeBytes.coerceAtLeast(0L) } else 0L
     } ?: 0L
     val selectedBytes = selectedClips.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     val free = StorageSpace.availableBytes()
@@ -1000,11 +1001,11 @@ private fun DailyGroupCard(
                 )
             }
 
-            val portraits = group.clips.filter { it.displaySize.portrait }
-            if (portraits.isNotEmpty()) {
-                Text(stringResource(R.string.portrait_count, portraits.size), color = MaterialTheme.colorScheme.primary)
+            val flagged = group.clips.count { it.orientationWarning }
+            if (flagged > 0) {
+                Text(stringResource(R.string.angle_count, flagged), color = MaterialTheme.colorScheme.error)
             }
-            if (selectedClips.any { it.turn != Turn.NONE }) {
+            if (selectedClips.requiresTranscoding()) {
                 Text(stringResource(R.string.encoding_hint), style = MaterialTheme.typography.bodySmall)
             }
             if (expanded) {
@@ -1060,7 +1061,8 @@ private fun DailyClipRow(
     clip: VideoClip, index: Int, checked: Boolean, modifier: Modifier, open: () -> Unit,
     onToggle: (Boolean) -> Unit, onTurn: (Turn) -> Unit
 ) {
-    Surface(onClick = open, modifier = modifier, shape = Rounded(14.dp), color = MaterialTheme.colorScheme.surface) {
+    Surface(onClick = open, modifier = modifier, shape = Rounded(14.dp), color = MaterialTheme.colorScheme.surface,
+        border = if (clip.orientationWarning) Stroke(2.dp, MaterialTheme.colorScheme.error) else null) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${index + 1}", color = MaterialTheme.colorScheme.primary)
@@ -1068,6 +1070,7 @@ private fun DailyClipRow(
                 Column(Modifier.weight(1f)) {
                     Text(clip.displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
                     DateSourceLabel(clip.parsedName?.source)
+                    OrientationLabel(clip)
                     val duration = if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else stringResource(R.string.duration_unknown)
                     Text("${Formatters.bytes(clip.sizeBytes)}　$duration",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1108,7 +1111,7 @@ private fun CustomScreen(
     }
     val valid = clips.filter { it.customEligible }
     val formatIssue = valid.mergeIssue()
-    val rotating = valid.any { it.turn != Turn.NONE }
+    val rotating = valid.requiresTranscoding()
     val bytes = valid.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     val free = StorageSpace.availableBytes()
     val requiredBytes = if (rotating) bytes * 2 else bytes

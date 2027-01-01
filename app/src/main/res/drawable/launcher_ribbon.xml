@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Three folds share one open triangular counter. -->
+    <path android:pathData="M33,39 Q33,32 40,32 L49,37 L49,67 L38,77 Q33,75 33,69Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="42" android:startY="40" android:endX="42" android:endY="69"
+                android:startColor="#2172ED" android:centerColor="#70CEFF" android:endColor="#A2F6FF" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M33,68 Q33,72 39,68 L71,49 L78,50 Q83,56 76,61 L46,79 Q33,86 33,68 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="41" android:startY="75" android:endX="73" android:endY="54"
+                android:startColor="#71FFE2" android:centerColor="#16E5EC" android:endColor="#0084CC" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M33,41 Q33,23 46,30 L76,48 Q84,53 77,60 L70,64 Q74,60 67,56 L40,40 Q33,36 33,41Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="40" android:startY="31" android:endX="76" android:endY="59"
+                android:startColor="#FFFFFF" android:centerColor="#FFFFFF" android:endColor="#BBEFFF" />
+        </aapt:attr>
+    </path>
+</vector>

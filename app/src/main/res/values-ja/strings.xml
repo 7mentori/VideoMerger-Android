@@ -355,4 +355,7 @@
     <string name="delete_source">"元の動画を削除"</string>
     <string name="delete_source_warning">"端末またはカードから、切り取った部分を含む元の動画全体を削除します。アプリで元に戻すことはできません。プレビューをキャンセルしても削除は取り消せません。"</string>
     <string name="delete_source_failed">"削除できませんでした。接続を確認し、フォルダまたはファイルを選び直して書き込みを許可してください。読み取り専用の機器では削除できません。"</string>
+    <string name="trim_start">"再生位置を開始点に設定"</string>
+    <string name="trim_end">"再生位置を終了点に設定"</string>
+    <string name="timeline_position">"再生位置"</string>
 </resources>

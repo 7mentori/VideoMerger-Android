@@ -355,4 +355,7 @@
     <string name="delete_source">"Delete original video"</string>
     <string name="delete_source_warning">"This deletes the entire source file from the device or card, including any trimmed parts. Canceling preview edits cannot undo deletion."</string>
     <string name="delete_source_failed">"Could not delete the video. Check the connection and select the folder or file again to allow writing. Some devices are read-only."</string>
+    <string name="trim_start">"Set start at playhead"</string>
+    <string name="trim_end">"Set end at playhead"</string>
+    <string name="timeline_position">"Playback position"</string>
 </resources>

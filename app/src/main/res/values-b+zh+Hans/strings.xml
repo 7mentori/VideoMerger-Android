@@ -355,4 +355,7 @@
     <string name="delete_source">"删除原始视频"</string>
     <string name="delete_source_warning">"将从设备或存储卡删除整个原始视频，包括裁剪掉的部分。无法在应用中恢复，取消预览也不会撤销删除。"</string>
     <string name="delete_source_failed">"无法删除视频。请检查连接，重新选择源文件夹或文件以授予写入权限。部分设备只允许读取。"</string>
+    <string name="trim_start">"将播放位置设为起点"</string>
+    <string name="trim_end">"将播放位置设为终点"</string>
+    <string name="timeline_position">"播放位置"</string>
 </resources>

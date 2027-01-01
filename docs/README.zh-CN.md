@@ -84,17 +84,17 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ![开发版 · 视频方向检查](images/zh-CN/angle.png)
 
-### 滑动预览与裁剪
+### 滑动预览与缩略图时间轴
 
-[下载裁剪测试版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-trim-1/VideoMerger-trim-preview-1.apk)
+[下载时间轴测试版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
-在每日合并或自定义合并中点开缩略图，左滑看下一段，右滑看上一段。上方滑块控制播放位置，拖动下方剪刀旁的两端可设置保留范围。右侧恢复图标可取消当前视频的裁剪。
+在每日合并或自定义合并中点开视频，左滑看下一段，右滑看上一段。画面跟随手指移动，短距离滑动会回弹。点击或拖动缩略图时间轴来定位，黄线表示播放位置。拖动两端白色手柄保留选区，暗色部分会被裁掉。点右侧还原图标可恢复完整时长。
 
 滑动切换会保留暂时的调整。点「应用」保存本次预览的所有调整，点「取消」全部放弃。裁剪会重新编码整组视频，不更改原文件。
 
 **删除原始视频**　预览右上角的红色垃圾桶会显示文件名、原始时长和大小。确认后立即删除存储卡或设备上的整个文件，无法通过「取消」恢复。只想跳过视频时请取消勾选或从自定义列表移除。更新后如缺少写入权限，请重新选择文件夹或文件。只读设备不支持删除。
 
-![滑动预览与裁剪](images/zh-CN/trim.png)
+![滑动预览与缩略图时间轴](images/zh-CN/trim.png)
 
 ## 输出位置和限制
 

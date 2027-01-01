@@ -355,4 +355,7 @@
     <string name="delete_source">"刪除原始影片"</string>
     <string name="delete_source_warning">"將從裝置或記憶卡刪除整支原始影片，包含裁掉的部分。刪除後無法在 App 內復原，取消預覽也不會還原。"</string>
     <string name="delete_source_failed">"無法刪除影片。請確認連線，並重新選取來源資料夾或檔案以授予寫入權限。部分裝置只允許讀取。"</string>
+    <string name="trim_start">"將播放位置設為起點"</string>
+    <string name="trim_end">"將播放位置設為終點"</string>
+    <string name="timeline_position">"播放位置"</string>
 </resources>

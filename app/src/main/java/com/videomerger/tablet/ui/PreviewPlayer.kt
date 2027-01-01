@@ -6,7 +6,8 @@ import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import android.view.TextureView
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,8 +50,11 @@ internal fun PreviewPlayer(
     val cache = LocalThumbnails.current
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var index by remember { mutableIntStateOf(queue.start) }
+    var initialPage by remember { mutableIntStateOf(queue.start) }
     var clips by remember { mutableStateOf(queue.clips) }
+    val pager = key(clips) { rememberPagerState(initialPage = initialPage) { clips.size } }
+    val index = pager.settledPage.coerceIn(clips.indices)
+    val strips = remember { FilmstripCache() }
     val scope = rememberCoroutineScope()
     val busy by viewModel.isBusy.collectAsState()
     val analyzing by viewModel.isAnalyzing.collectAsState()
@@ -84,11 +87,8 @@ internal fun PreviewPlayer(
     val end = (trim.endMs ?: duration).coerceIn(1L, duration.coerceAtLeast(1L))
     val start = trim.startMs.coerceAtMost(end - 1)
     var position by remember(clip.uri) { mutableLongStateOf(start) }
-    var seeking by remember(clip.uri) { mutableStateOf<Float?>(null) }
-    val poster = key(clip.uri) {
-        produceState(cache.peek(clip)) {
-            if (value == null) value = cache.cachedPoster(clip)
-        }.value
+    LaunchedEffect(pager.isScrollInProgress) {
+        if (pager.isScrollInProgress) player.pause()
     }
 
     DisposableEffect(player, lifecycle) {
@@ -157,9 +157,9 @@ internal fun PreviewPlayer(
         }
     }
     fun navigate(delta: Int) {
-        if (index + delta !in clips.indices) return
+        if (index + delta !in clips.indices || pager.isScrollInProgress) return
         player.pause()
-        index += delta
+        scope.launch { pager.animateScrollToPage(index + delta) }
     }
     Dialog(onDismissRequest = { if (!deleting) close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         if (confirmDelete) {
@@ -203,7 +203,8 @@ internal fun PreviewPlayer(
                                 includes.keys.removeAll { it.sameDocument(clip.uri) }
                                 removed.keys.removeAll { it.sameDocument(clip.uri) }
                                 if (remaining.isEmpty()) close() else {
-                                    index = index.coerceAtMost(remaining.lastIndex)
+                                    strips.remove(clip.uri)
+                                    initialPage = index.coerceAtMost(remaining.lastIndex)
                                     clips = remaining
                                 }
                             }
@@ -234,7 +235,7 @@ internal fun PreviewPlayer(
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         Text("${index + 1} / ${clips.size}")
-                        IconButton(onClick = { player.pause(); confirmDelete = true }, enabled = canDelete,
+                        IconButton(onClick = { player.pause(); confirmDelete = true }, enabled = canDelete && !pager.isScrollInProgress,
                             colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                             Icon(Icons.Default.DeleteForever, stringResource(R.string.delete_source))
                         }
@@ -244,60 +245,59 @@ internal fun PreviewPlayer(
                         IconButton(onClick = close) { Icon(Icons.Default.Close, stringResource(R.string.dismiss_preview)) }
                     }
                     Row(Modifier.height(videoHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
-                            .background(Color.Black)
-                            .pointerInput(index) {
-                                var distance = 0f
-                                val threshold = (size.width * .14f).coerceIn(44.dp.toPx(), 88.dp.toPx())
-                                detectHorizontalDragGestures(
-                                    onDragStart = { distance = 0f },
-                                    onDragEnd = {
-                                        if (distance <= -threshold) navigate(1)
-                                        if (distance >= threshold) navigate(-1)
+                        HorizontalPager(
+                            state = pager, pageSpacing = 10.dp, beyondViewportPageCount = 1,
+                            userScrollEnabled = !deleting, key = { clips[it].uri.toString() },
+                            modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
+                                .background(Color.Black)
+                        ) { page ->
+                            val item = clips[page]
+                            val active = page == index
+                            val angle = turns[item.uri] ?: item.turn
+                            val poster by produceState(cache.peek(item), item.uri) {
+                                if (value == null) value = cache.cachedPoster(item)
+                            }
+                            BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)
+                                .clickable(enabled = active && !failed) { toggle() },
+                                contentAlignment = Alignment.Center) {
+                                val size = item.displaySize
+                                val sideways = angle.clockwise % 180 != 0
+                                val aspect = if (size.isValid) size.width.toFloat() / size.height else 16f / 9
+                                val w = minOf(if (sideways) maxHeight else maxWidth,
+                                    (if (sideways) maxWidth else maxHeight) * aspect)
+                                val bounds = Modifier.requiredSize(w, w / aspect).rotate(angle.clockwise.toFloat())
+                                // Only the settled page owns a decoder. Neighbours slide in using cached posters.
+                                if (active) {
+                                    AndroidView(factory = {
+                                        TextureView(it).apply { isOpaque = false }.also(player::setVideoTextureView)
+                                    },
+                                        modifier = bounds, onRelease = { player.clearVideoTextureView(it) },
+                                        update = { it.keepScreenOn = playing })
+                                    // On some GPUs a newly attached TextureView reports its first frame
+                                    // before the buffer has been composited into the dialog.
+                                    if (!firstFrame || (!playing && position == 0L && start == 0L)) {
+                                        poster?.let { Image(it.asImageBitmap(), null, bounds) }
                                     }
-                                ) { change, delta ->
-                                    change.consume()
-                                    distance += delta
+                                    if (failed) Text(stringResource(R.string.playback_error), color = Color.White,
+                                        modifier = Modifier.background(Color.Black.copy(alpha = .7f)).padding(10.dp))
+                                    else if (!ready || !firstFrame) CircularProgressIndicator(color = Color.White)
+                                    else if (!playing) Icon(Icons.Default.PlayCircle, stringResource(R.string.play),
+                                        tint = Color.White, modifier = Modifier.size(58.dp))
+                                } else {
+                                    poster?.let { Image(it.asImageBitmap(), null, bounds) }
+                                        ?: Text(item.displayName, color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
-                            .clickable(enabled = !failed) { toggle() },
-                            contentAlignment = Alignment.Center) {
-                            val size = clip.displaySize
-                            val sideways = turn.clockwise % 180 != 0
-                            val aspect = if (size.isValid) size.width.toFloat() / size.height else 16f / 9
-                            val w = minOf(if (sideways) maxHeight else maxWidth,
-                                (if (sideways) maxWidth else maxHeight) * aspect)
-                            val bounds = Modifier.requiredSize(w, w / aspect).rotate(turn.clockwise.toFloat())
-                            AndroidView(factory = { TextureView(it).also(player::setVideoTextureView) },
-                                modifier = bounds, update = { it.keepScreenOn = playing })
-                            if (!firstFrame) {
-                                Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                                    if (poster != null) Image(poster.asImageBitmap(), null, bounds)
-                                }
-                            }
-                            if (failed) Text(stringResource(R.string.playback_error), color = Color.White,
-                                modifier = Modifier.background(Color.Black.copy(alpha = .7f)).padding(10.dp))
-                            else if (!ready) CircularProgressIndicator(color = Color.White)
-                            else if (!playing) Icon(Icons.Default.PlayCircle, stringResource(R.string.play), tint = Color.White,
-                                modifier = Modifier.size(58.dp))
                         }
                         if (wide) {
                             Column(Modifier.padding(start = 12.dp).verticalScroll(rememberScrollState())) { angles() }
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Formatters.duration(seeking?.toLong() ?: position.coerceIn(start, end)), style = MaterialTheme.typography.labelMedium)
-                        Slider(value = seeking ?: position.coerceIn(start, end).toFloat(),
-                            onValueChange = { seeking = it }, valueRange = start.toFloat()..end.toFloat(),
-                            enabled = !failed && canSeek,
-                            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .20f)),
-                            onValueChangeFinished = { seeking?.let { seek(it.toLong()) }; seeking = null },
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                        Text(Formatters.duration(end), style = MaterialTheme.typography.labelMedium)
-                    }
                     key(clip.uri) {
-                        TrimControls(trim, duration, enabled = !failed && canSeek && (!custom || clip.customEligible),
-                            pause = { player.pause() },
+                        ClipTimeline(clip, turn, strips, trim, duration, position,
+                            enabled = !failed && canSeek && !pager.isScrollInProgress && !deleting,
+                            editable = !custom || clip.customEligible,
+                            pause = { player.pause() }, seek = ::seek, preview = { player.seekTo(it) },
                             apply = { changed ->
                                 player.pause()
                                 trims[clip.uri] = changed

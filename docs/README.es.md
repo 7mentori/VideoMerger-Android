@@ -84,17 +84,17 @@ Si los formatos son compatibles y los ángulos corregidos coinciden, se puede un
 
 ![Versión de desarrollo · Orientación](images/en/angle.png)
 
-### Deslizar y recortar en la vista previa
+### Deslizamiento y edición en la tira de miniaturas
 
-[Descargar el APK de prueba de recorte](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-trim-1/VideoMerger-trim-preview-1.apk)
+[Descargar el APK de prueba de la línea de tiempo](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
-Abre una miniatura en Daily o Custom. Desliza hacia la izquierda para avanzar o hacia la derecha para volver. La barra superior controla la reproducción. Arrastra los dos extremos junto a las tijeras para elegir qué conservar. El icono de restauración restablece solo ese vídeo.
+En Daily o Custom, desliza hacia la izquierda para avanzar o hacia la derecha para volver. La imagen sigue el dedo y vuelve a su sitio si el gesto es corto. Toca o arrastra sobre las miniaturas para mover la línea amarilla de reproducción. Ajusta los tiradores blancos para recortar las zonas oscuras. El icono de restauración restablece el vídeo.
 
 Al cambiar de vídeo se conservan los ajustes pendientes. Apply guarda todos los cambios de esta vista previa y Cancel los descarta. El recorte recodifica el grupo sin modificar los originales.
 
 **Eliminar el vídeo original** · La papelera roja de la vista previa muestra el nombre, la duración original y el tamaño. Al confirmar se elimina todo el archivo de la tarjeta o del dispositivo de inmediato. Cancelar no deshace esta acción. Para omitirlo, desmárcalo o quítalo de la lista personalizada. Si falta permiso de escritura, vuelve a seleccionar la carpeta o el archivo. No se puede eliminar en modo de solo lectura.
 
-![Deslizar y recortar en la vista previa](images/en/trim.png)
+![Deslizamiento y edición en la tira de miniaturas](images/en/trim.png)
 
 ## Resultados y límites
 

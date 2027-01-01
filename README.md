@@ -84,17 +84,17 @@ Trip_28-12-2026_11-42-34_003.mp4
 
 ![開發版 · 影片方向檢查](docs/images/zh-TW/angle.png)
 
-### 滑動預覽與裁切
+### 滑動預覽與縮圖時間軸
 
-[下載裁切測試版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-trim-1/VideoMerger-trim-preview-1.apk)
+[下載時間軸測試版 APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-timeline-1/VideoMerger-timeline-preview-1.apk)
 
-在「每日合併」或「自訂合併」點開縮圖。畫面上向左滑看下一部，向右滑回上一部。上方滑桿可跳轉播放位置，下方剪刀旁的兩端可調整保留區間。按右側還原圖示即可取消這支影片的裁切。
+在「每日合併」或「自訂合併」點開影片，向左滑看下一部、向右滑回上一部。影片會跟著手指移動，滑動距離不足時會回彈。點選或拖動縮圖時間軸可跳轉播放位置，黃線表示目前位置。拖曳兩端白色把手調整保留範圍，暗色區域會裁掉。按右側還原圖示可恢復完整片長。
 
 滑動換片會保留暫時調整。按「套用」儲存這次預覽的全部調整，按「取消」則全部捨棄。裁切會重新編碼該組影片，原始檔不變。
 
 **刪除原始影片**　預覽右上角的紅色垃圾桶會顯示檔名、原始片長及大小。確認後會立即刪除記憶卡或裝置上的整個檔案，無法用「取消」復原。只想略過片段時，請取消勾選或從自訂清單移除。更新後若無法寫入，請重新選取資料夾或檔案。唯讀裝置不支援刪除。
 
-![滑動預覽與裁切](docs/images/zh-TW/trim.png)
+![滑動預覽與縮圖時間軸](docs/images/zh-TW/trim.png)
 
 ## 輸出位置與限制
 

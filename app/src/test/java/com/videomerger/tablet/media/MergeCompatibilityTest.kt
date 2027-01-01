@@ -11,6 +11,13 @@ class MergeCompatibilityTest {
     private val hd = MergeFormat(FrameSize(1920, 1080), 30, "VIDEO{h264};AUDIO{aac}")
     private val portrait = hd.copy(size = FrameSize(1080, 1920), signature = "VIDEO{portrait};AUDIO{aac}")
 
+    @Test fun trimAllowsReencodedVideoButNotMismatchedAudioOrResolution() {
+        val cut = hd.copy(trimmed = true, signature = "VIDEO{other};AUDIO{aac}")
+        assertNull(checkFormats(listOf(hd, cut)))
+        assertEquals(R.string.audio_mismatch, checkFormats(listOf(hd, cut.copy(signature = "VIDEO{other};AUDIO{pcm}"))))
+        assertEquals(R.string.orientation_mismatch, checkFormats(listOf(portrait, cut)))
+    }
+
     @Test fun mixedDisplayMatricesNormalizeVideoButStillCheckAudio() {
         val opposite = hd.copy(rotation = 180, signature = "VIDEO{second};AUDIO{aac}")
         assertNull(checkFormats(listOf(hd, opposite)))

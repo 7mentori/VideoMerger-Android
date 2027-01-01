@@ -49,10 +49,13 @@
     <string name="incomplete_samples">"%1$s: Incomplete video or audio data. Export failed."</string>
     <string name="count_mismatch">"Not all source videos were read. Output was not published."</string>
     <string name="missing_track">"Missing video or audio track"</string>
-    <string name="transcoding">"Rotating and encoding"</string>
-    <string name="transcoding_progress">"Rotating and encoding %1$s%%"</string>
-    <string name="empty_rotation">"Rotated output is empty or storage is full"</string>
-    <string name="writing_rotation">"Saving rotated video"</string>
+    <string name="trim_range">"Trim"</string>
+    <string name="trim_kept">"Keep %1$s"</string>
+    <string name="trim_reset">"Reset trim"</string>
+    <string name="transcoding">"Encoding video"</string>
+    <string name="transcoding_progress">"Encoding video %1$s%%"</string>
+    <string name="empty_rotation">"Output is empty or storage is full"</string>
+    <string name="writing_rotation">"Saving edited video"</string>
     <string name="no_video">"No video track found"</string>
     <string name="read_error">"Cannot read file: %1$s"</string>
 
@@ -210,7 +213,7 @@
     <string name="day_fps">"Cannot merge different frame rates on one date."</string>
     <string name="few_clips">"At least two eligible videos are required."</string>
     <string name="portrait_count">"Portrait videos: %1$s"</string>
-    <string name="encoding_hint">"Rotating re-encodes all selected videos for this date. Allow extra space."</string>
+    <string name="encoding_hint">"These edits re-encode the selected videos for this date. Allow extra space."</string>
     <string name="day_drag">"Tap to play. Hold and drag to reorder."</string>
     <string name="reset_order">"Sort by time"</string>
     <string name="skipped_clips">"Skipped videos (%1$s)"</string>
@@ -349,4 +352,7 @@
     <string name="angle_applied">"The preview already includes the file rotation. Adjust only if the image still looks wrong."</string>
     <string name="copy_details">"Copy details"</string>
     <string name="details_copied">"Copied"</string>
+    <string name="delete_source">"Delete original video"</string>
+    <string name="delete_source_warning">"This deletes the entire source file from the device or card, including any trimmed parts. Canceling preview edits cannot undo deletion."</string>
+    <string name="delete_source_failed">"Could not delete the video. Check the connection and select the folder or file again to allow writing. Some devices are read-only."</string>
 </resources>

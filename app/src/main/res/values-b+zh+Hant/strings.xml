@@ -49,10 +49,13 @@
     <string name="incomplete_samples">"%1$s：未能完整讀取影片與音訊樣本，整批輸出失敗。"</string>
     <string name="count_mismatch">"實際成功讀取的影片數量與來源數量不一致，輸出不予發布。"</string>
     <string name="missing_track">"缺少影片或音訊軌道"</string>
-    <string name="transcoding">"旋轉並重新編碼"</string>
-    <string name="transcoding_progress">"旋轉並重新編碼 %1$s%%"</string>
-    <string name="empty_rotation">"旋轉輸出為空或剩餘空間不足"</string>
-    <string name="writing_rotation">"寫入旋轉後的影片"</string>
+    <string name="trim_range">"裁切"</string>
+    <string name="trim_kept">"保留 %1$s"</string>
+    <string name="trim_reset">"還原完整影片"</string>
+    <string name="transcoding">"正在重新編碼"</string>
+    <string name="transcoding_progress">"正在重新編碼 %1$s%%"</string>
+    <string name="empty_rotation">"輸出為空或剩餘空間不足"</string>
+    <string name="writing_rotation">"寫入編輯後的影片"</string>
     <string name="no_video">"找不到影片軌道"</string>
     <string name="read_error">"檔案無法讀取：%1$s"</string>
 
@@ -210,7 +213,7 @@
     <string name="day_fps">"當日影片 FPS 不一致，無法合併。"</string>
     <string name="few_clips">"有效影片不足兩部，無法合併。"</string>
     <string name="portrait_count">"直式影片 %1$s 部"</string>
-    <string name="encoding_hint">"旋轉時會重新編碼當天所選影片，請預留暫存空間。"</string>
+    <string name="encoding_hint">"將重新編碼當天所選影片，請預留暫存空間。"</string>
     <string name="day_drag">"輕點播放，長按可調整當天順序。"</string>
     <string name="reset_order">"恢復時間排序"</string>
     <string name="skipped_clips">"略過的影片（%1$s）"</string>
@@ -349,4 +352,7 @@
     <string name="angle_applied">"預覽已套用影片的旋轉資訊。若畫面方向正確，不必再轉一次。"</string>
     <string name="copy_details">"複製資訊"</string>
     <string name="details_copied">"已複製"</string>
+    <string name="delete_source">"刪除原始影片"</string>
+    <string name="delete_source_warning">"將從裝置或記憶卡刪除整支原始影片，包含裁掉的部分。刪除後無法在 App 內復原，取消預覽也不會還原。"</string>
+    <string name="delete_source_failed">"無法刪除影片。請確認連線，並重新選取來源資料夾或檔案以授予寫入權限。部分裝置只允許讀取。"</string>
 </resources>

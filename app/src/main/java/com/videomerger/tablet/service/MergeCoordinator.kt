@@ -36,7 +36,7 @@ class MergeCoordinator(private val context: Context) {
         val startedElapsed = SystemClock.elapsedRealtime()
         val results = mutableListOf<MergeItemResult>()
         val progress = BatchProgress(
-            request.jobs.map { job -> job.clips.sumOf { it.durationUs }.takeIf { job.clips.all { c -> c.durationUs > 0 } } ?: 0L },
+            request.jobs.map { job -> job.clips.sumOf { it.keptDurationUs }.takeIf { job.clips.all { c -> c.keptDurationUs > 0 } } ?: 0L },
             request.jobs.map { job -> job.clips.sumOf { it.sizeBytes }.takeIf { job.clips.all { c -> c.sizeBytes > 0 } } ?: 0L }
         )
 
@@ -168,7 +168,7 @@ class MergeCoordinator(private val context: Context) {
                                 clip.sizeBytes,
                                 clip.parsedName,
                                 inspection
-                            ).copy(turn = clip.turn, automaticTurn = clip.automaticTurn)
+                            ).copy(turn = clip.turn, automaticTurn = clip.automaticTurn, trim = clip.trim)
                         }
                     }
                 }
@@ -272,7 +272,7 @@ class MergeCoordinator(private val context: Context) {
 
                     var lastUiUpdate = 0L
                     var lastSizeCheck = 0L
-                    val duration = validClips.sumOf { it.durationUs }.takeIf { validClips.all { c -> c.durationUs > 0 } } ?: 0L
+                    val duration = validClips.sumOf { it.keptDurationUs }.takeIf { validClips.all { c -> c.keptDurationUs > 0 } } ?: 0L
                     val size = validClips.sumOf { it.sizeBytes }.takeIf { validClips.all { c -> c.sizeBytes > 0 } } ?: 0L
                     fun overall(fraction: Double) = progress.percent(jobIndex, .03 + .96 * fraction)
 

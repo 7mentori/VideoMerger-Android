@@ -48,6 +48,16 @@ internal class ThumbnailCache(private val context: Context) {
     fun peek(clip: VideoClip): Bitmap? = memory.get(key(clip))
     fun pause(value: Boolean) { paused.value = value }
 
+    suspend fun forget(clip: VideoClip) = withContext(Dispatchers.IO) {
+        ready.await()
+        synchronized(sessionLock) {
+            generation.incrementAndGet()
+            val entry = key(clip)
+            memory.remove(entry)
+            store.remove(fileName(entry))
+        }
+    }
+
     private fun fileName(key: String) = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
         .joinToString("") { "%02x".format(it) } + ".webp"
 

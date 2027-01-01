@@ -4,13 +4,48 @@ import com.videomerger.tablet.R
 import com.videomerger.tablet.localized
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import androidx.documentfile.provider.DocumentFile
+import com.videomerger.tablet.model.VideoClip
 
 class SafSourceRepository(private val context: Context) {
+    // Read-only providers remain usable for scanning and merging.
+    fun persistAccess(uri: Uri): Boolean {
+        val resolver = context.contentResolver
+        try {
+            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) {
+            return false
+        }
+        try {
+            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } catch (_: SecurityException) { /* Read-only grant. */ }
+        return true
+    }
+
+    /** Delete only the confirmed document. Never resolve a path or search by file name. */
+    internal fun deleteOriginal(clip: VideoClip): Boolean {
+        val uri = clip.uri
+        val resolver = context.contentResolver
+        if (!DocumentsContract.isDocumentUri(context, uri)) return false
+        val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_FLAGS)
+        val matches = resolver.query(uri, columns, null, null, null)?.use { cursor ->
+            cursor.count == 1 && cursor.moveToFirst() &&
+                cursor.getString(0) == DocumentsContract.getDocumentId(uri) &&
+                cursor.getString(1) == clip.displayName &&
+                clip.displayName.endsWith(".mp4", ignoreCase = true) &&
+                cursor.getString(2) != Document.MIME_TYPE_DIR &&
+                (clip.sizeBytes <= 0 || cursor.getLong(3) == clip.sizeBytes) &&
+                cursor.getInt(4) and Document.FLAG_SUPPORTS_DELETE != 0
+        }
+        return matches == true && DocumentsContract.deleteDocument(resolver, uri)
+    }
+
     data class ChildFile(val uri: Uri, val name: String, val sizeBytes: Long, val modified: Long)
 
     fun canReadTree(uri: Uri): Boolean = try {

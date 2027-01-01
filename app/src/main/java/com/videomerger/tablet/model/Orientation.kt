@@ -25,5 +25,5 @@ internal fun outputRotation(rotation: Int, extra: Turn) =
 // One MP4 track can carry only one display matrix. Mixed angles need pixel normalization.
 internal fun List<VideoClip>.requiresTranscoding(): Boolean {
     val common = firstOrNull()?.outputRotation ?: return false
-    return any { it.outputRotation != common || (it.turn != Turn.NONE && it.turn != it.automaticTurn) }
+    return any { it.trim.active || it.outputRotation != common || (it.turn != Turn.NONE && it.turn != it.automaticTurn) }
 }

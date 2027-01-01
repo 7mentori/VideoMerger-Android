@@ -49,10 +49,13 @@
     <string name="incomplete_samples">"%1$s：未完整读取音视频样本，本批输出失败。"</string>
     <string name="count_mismatch">"读取成功的视频数量与源文件数量不符，未发布输出。"</string>
     <string name="missing_track">"缺少视频或音轨"</string>
-    <string name="transcoding">"正在旋转并重新编码"</string>
-    <string name="transcoding_progress">"正在旋转并重新编码 %1$s%%"</string>
-    <string name="empty_rotation">"旋转输出为空或剩余空间不足"</string>
-    <string name="writing_rotation">"正在写入旋转后的视频"</string>
+    <string name="trim_range">"裁剪"</string>
+    <string name="trim_kept">"保留 %1$s"</string>
+    <string name="trim_reset">"恢复完整视频"</string>
+    <string name="transcoding">"正在重新编码"</string>
+    <string name="transcoding_progress">"正在重新编码 %1$s%%"</string>
+    <string name="empty_rotation">"输出为空或剩余空间不足"</string>
+    <string name="writing_rotation">"写入编辑后的视频"</string>
     <string name="no_video">"找不到视频轨道"</string>
     <string name="read_error">"无法读取文件：%1$s"</string>
 
@@ -210,7 +213,7 @@
     <string name="day_fps">"当天视频帧率不一致，无法合并。"</string>
     <string name="few_clips">"有效视频不足两个，无法合并。"</string>
     <string name="portrait_count">"竖屏视频 %1$s 个"</string>
-    <string name="encoding_hint">"旋转时将重新编码当天所选视频，请预留临时空间。"</string>
+    <string name="encoding_hint">"将重新编码当天所选视频，请预留临时空间。"</string>
     <string name="day_drag">"点击播放，长按调整当天顺序。"</string>
     <string name="reset_order">"恢复时间排序"</string>
     <string name="skipped_clips">"已跳过的视频（%1$s）"</string>
@@ -349,4 +352,7 @@
     <string name="angle_applied">"预览已应用视频的旋转信息。若画面方向正确，无需再次旋转。"</string>
     <string name="copy_details">"复制信息"</string>
     <string name="details_copied">"已复制"</string>
+    <string name="delete_source">"删除原始视频"</string>
+    <string name="delete_source_warning">"将从设备或存储卡删除整个原始视频，包括裁剪掉的部分。无法在应用中恢复，取消预览也不会撤销删除。"</string>
+    <string name="delete_source_failed">"无法删除视频。请检查连接，重新选择源文件夹或文件以授予写入权限。部分设备只允许读取。"</string>
 </resources>

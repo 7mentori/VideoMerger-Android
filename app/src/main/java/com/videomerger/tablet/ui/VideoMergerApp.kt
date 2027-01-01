@@ -1071,6 +1071,7 @@ private fun DailyClipRow(
                     Text(clip.displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
                     DateSourceLabel(clip.parsedName?.source)
                     OrientationLabel(clip)
+                    TrimLabel(clip)
                     val duration = if (clip.durationUs > 0L) Formatters.duration(clip.durationUs / 1000L) else stringResource(R.string.duration_unknown)
                     Text("${Formatters.bytes(clip.sizeBytes)}　$duration",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1207,6 +1208,7 @@ private fun CustomScreen(
                                         Text(clip.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                                         Text("${clip.parsedName?.dateTime?.toString()?.replace('T', ' ') ?: stringResource(R.string.time_unknown)}　${clip.outputSize.width} × ${clip.outputSize.height}　${clip.frameRate ?: stringResource(R.string.unknown)} FPS　${Formatters.duration(clip.durationUs / 1000L)}　${Formatters.bytes(clip.sizeBytes)}",
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        TrimLabel(clip)
                                         if (clip.turn != Turn.NONE) Text(clip.turn.label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                         if (clip.issue != null) Text(clip.issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                                     }

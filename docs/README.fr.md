@@ -84,6 +84,18 @@ Si les formats sont compatibles et les angles corrigés identiques, la fusion pe
 
 ![Version de développement · Orientation](images/en/angle.png)
 
+### Balayer et découper dans l’aperçu
+
+[Télécharger l’APK de test du découpage](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-trim-1/VideoMerger-trim-preview-1.apk)
+
+Ouvrez une miniature dans Daily ou Custom. Balayez vers la gauche pour avancer ou vers la droite pour revenir. La barre supérieure contrôle la lecture. Faites glisser les poignées à côté des ciseaux pour choisir la partie à garder. L’icône de restauration réinitialise ce clip.
+
+Le changement de clip conserve les modifications en attente. Apply les valide toutes et Cancel les annule. Le découpage réencode le groupe sans modifier les originaux.
+
+**Supprimer la vidéo originale** · La corbeille rouge de l’aperçu affiche le nom, la durée initiale et la taille. La confirmation supprime immédiatement le fichier entier de la carte ou de l’appareil. Cette action est irréversible dans l’application. Pour ignorer un clip, décochez-le ou retirez-le de la liste personnalisée. Si nécessaire, sélectionnez à nouveau le dossier ou le fichier pour autoriser l’écriture. La suppression est impossible en lecture seule.
+
+![Balayer et découper dans l’aperçu](images/en/trim.png)
+
 ## Sortie et limites
 
 - Les vidéos sont enregistrées dans `Movies/VideoMerger/`. Un numéro évite d’écraser un fichier existant. Une interruption peut laisser un fichier partiel.

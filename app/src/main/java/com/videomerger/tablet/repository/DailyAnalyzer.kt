@@ -20,6 +20,7 @@ import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.model.shootingOrder
 import com.videomerger.tablet.model.orientDaily
 import com.videomerger.tablet.storage.SafSourceRepository
+import com.videomerger.tablet.storage.sameDocument
 import com.videomerger.tablet.storage.MediaStoreOutputRepository
 import java.time.LocalDate
 
@@ -153,47 +154,7 @@ class DailyAnalyzer(private val context: Context) {
         val groups = allDates.map { date ->
             val valid = groupedValid[date].orEmpty().orientDaily().sortedWith(shootingOrder)
 
-            val skipped = groupedSkipped[date].orEmpty().toMutableList()
-
-            // 同一天必須使用相同 FPS；不同日期可以使用不同 FPS。
-			val frameRates = valid.mapNotNull {
-				VideoInspector.normalizeFrameRate(it.frameRate)
-			}.distinct().sorted()
-
-            val hasMixedFrameRates = frameRates.size > 1
-
-            if (hasMixedFrameRates) {
-                skipped += ScanIssue(
-                    name = localized(R.string.day_clips),
-                    isDayIssue = true,
-                    reason = localized(R.string.day_fps_detail, frameRates.joinToString(", "))
-                )
-            }
-
-            val alreadyOutput = date in existingDates
-
-            DailyGroup(
-                date = date,
-                clips = valid,
-                skipped = skipped,
-                hasIneligibleFiles = hasMixedFrameRates,
-                alreadyOutput = alreadyOutput,
-                defaultSelected = false
-            )
-        }
-
-        val warnings = buildList {
-            if (groups.isEmpty() && abnormal.isEmpty()) {
-                add(localized(R.string.no_clips))
-            }
-
-            if (groups.any { it.validCount < 2 }) {
-                add(localized(R.string.few_dates))
-            }
-
-            if (groups.any { it.hasIneligibleFiles }) {
-                add(localized(R.string.mixed_dates))
-            }
+            dailyGroup(date, valid, groupedSkipped[date].orEmpty(), date in existingDates)
         }
 
         return DailyAnalysis(
@@ -201,7 +162,48 @@ class DailyAnalyzer(private val context: Context) {
             abnormalFiles = abnormal,
             scannedFileCount = scanned,
             dateSources = sources,
-            warnings = warnings
+            warnings = warningsFor(groups, abnormal)
         )
     }
+}
+
+private fun dailyGroup(date: LocalDate, clips: List<VideoClip>, skipped: List<ScanIssue>, output: Boolean): DailyGroup {
+    val rates = clips.mapNotNull { VideoInspector.normalizeFrameRate(it.frameRate) }.distinct().sorted()
+    val mixed = rates.size > 1
+    val issues = if (!mixed) skipped else skipped + ScanIssue(
+        name = localized(R.string.day_clips), isDayIssue = true,
+        reason = localized(R.string.day_fps_detail, rates.joinToString(", "))
+    )
+    return DailyGroup(date, clips, issues, mixed, output, defaultSelected = false)
+}
+
+private fun warningsFor(groups: List<DailyGroup>, abnormal: List<ScanIssue>) = buildList {
+    if (groups.isEmpty() && abnormal.isEmpty()) add(localized(R.string.no_clips))
+    if (groups.any { it.validCount < 2 }) add(localized(R.string.few_dates))
+    if (groups.any { it.hasIneligibleFiles }) add(localized(R.string.mixed_dates))
+}
+
+/** Preserve manual ordering, rotation and trim edits. No USB rescan after a deletion. */
+internal fun DailyAnalysis.withoutDocument(uri: Uri): DailyAnalysis {
+    val sources = dateSources.toMutableMap()
+    var count = scannedFileCount
+    val remaining = groups.mapNotNull { group ->
+        val clips = group.clips.filterNot { clip ->
+            val match = clip.uri.sameDocument(uri)
+            if (match) {
+                count--
+                clip.parsedName?.source?.let { sources[it] = ((sources[it] ?: 0) - 1).coerceAtLeast(0) }
+            }
+            match
+        }
+        val skipped = group.skipped.filterNot { it.isDayIssue || it.uri?.sameDocument(uri) == true }
+        val removed = group.skipped.count { !it.isDayIssue } - skipped.size
+        if (clips.size == group.clips.size && removed == 0) return@mapNotNull group
+        count -= removed
+        if (clips.isEmpty() && skipped.isEmpty()) null else dailyGroup(group.date, clips, skipped, group.alreadyOutput)
+    }
+    val abnormal = abnormalFiles.filterNot { it.uri?.sameDocument(uri) == true }
+    count -= abnormalFiles.size - abnormal.size
+    return copy(groups = remaining, abnormalFiles = abnormal, scannedFileCount = count.coerceAtLeast(0),
+        dateSources = sources, warnings = warningsFor(remaining, abnormal))
 }

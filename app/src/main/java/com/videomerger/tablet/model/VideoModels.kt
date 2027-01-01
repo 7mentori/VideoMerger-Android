@@ -24,8 +24,10 @@ data class VideoClip(
     val formatSignature: String? = null,
     val sourceRotation: Int = 0,
     val turn: Turn = Turn.NONE,
-    val automaticTurn: Turn = Turn.NONE
+    val automaticTurn: Turn = Turn.NONE,
+    val trim: ClipTrim = ClipTrim()
 ) {
+    val keptDurationUs get() = trim.keptUs(durationUs)
     val customEligible get() = issue == null && isReadable && hasVideo && hasAudio && displaySize.isValid
     val displaySize get() = FrameSize(width, height).rotate(sourceRotation)
     val outputSize get() = displaySize.rotate(turn.clockwise)

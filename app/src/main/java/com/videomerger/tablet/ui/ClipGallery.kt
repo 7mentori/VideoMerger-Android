@@ -133,6 +133,7 @@ private fun ClipTile(
                     Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             DateSourceLabel(clip.parsedName?.source)
+            TrimLabel(clip)
             if (remove == null) OrientationLabel(clip)
             if (clip.issue != null) Text(clip.issue, color = colors.error, style = MaterialTheme.typography.labelMedium)
             if (rotated) {

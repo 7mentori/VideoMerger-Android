@@ -39,6 +39,11 @@ internal class ThumbnailStore(private val directory: File, val limit: Long = 256
 
     @Synchronized fun stats() = used to sizes.size
 
+    @Synchronized fun remove(key: String) {
+        used -= sizes.remove(key) ?: 0
+        File(directory, key).delete()
+    }
+
     @Synchronized fun clear() {
         sizes.clear()
         used = 0

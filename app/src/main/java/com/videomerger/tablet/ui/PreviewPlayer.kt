@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import android.view.TextureView
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -18,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,9 +33,13 @@ import androidx.media3.common.*
 import androidx.media3.exoplayer.ExoPlayer
 import com.videomerger.tablet.app.MainViewModel
 import com.videomerger.tablet.model.Turn
+import com.videomerger.tablet.model.ClipTrim
 import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.util.Formatters
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.videomerger.tablet.service.MergeRuntime
+import com.videomerger.tablet.storage.sameDocument
 
 internal data class PreviewQueue(val clips: List<VideoClip>, val start: Int, val date: String? = null)
 
@@ -45,11 +51,22 @@ internal fun PreviewPlayer(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var index by remember { mutableIntStateOf(queue.start) }
+    var clips by remember { mutableStateOf(queue.clips) }
+    val scope = rememberCoroutineScope()
+    val busy by viewModel.isBusy.collectAsState()
+    val analyzing by viewModel.isAnalyzing.collectAsState()
+    val merge by MergeRuntime.state.collectAsState()
+    val canDelete = !busy && !analyzing && !merge.isRunning
+    var confirmDelete by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var deleteFailed by remember { mutableStateOf(false) }
     val turns = remember { mutableStateMapOf<Uri, Turn>() }
+    val trims = remember { mutableStateMapOf<Uri, ClipTrim>() }
     val includes = remember { mutableStateMapOf<Uri, Boolean>() }
     val removed = remember { mutableStateMapOf<Uri, Boolean>() }
-    val clip = queue.clips[index]
+    val clip = clips[index]
     val turn = turns[clip.uri] ?: clip.turn
+    val trim = trims[clip.uri] ?: clip.trim
     var info by remember(clip.uri) { mutableStateOf(false) }
     if (info) VideoDetails(clip, turn) { info = false }
     val custom = queue.date == null
@@ -64,7 +81,9 @@ internal fun PreviewPlayer(
     var failed by remember(clip.uri) { mutableStateOf(false) }
     var canSeek by remember(clip.uri) { mutableStateOf(false) }
     var duration by remember(clip.uri) { mutableLongStateOf(clip.durationUs / 1000L) }
-    var position by remember(clip.uri) { mutableLongStateOf(0L) }
+    val end = (trim.endMs ?: duration).coerceIn(1L, duration.coerceAtLeast(1L))
+    val start = trim.startMs.coerceAtMost(end - 1)
+    var position by remember(clip.uri) { mutableLongStateOf(start) }
     var seeking by remember(clip.uri) { mutableStateOf<Float?>(null) }
     val poster = key(clip.uri) {
         produceState(cache.peek(clip)) {
@@ -108,7 +127,7 @@ internal fun PreviewPlayer(
         playing = false
         player.addListener(listener)
         if (clip.hasVideo && clip.isReadable) {
-            player.setMediaItem(MediaItem.fromUri(clip.uri))
+            player.setMediaItem(MediaItem.fromUri(clip.uri), start)
             player.prepare()
         } else {
             player.clearMediaItems()
@@ -116,28 +135,89 @@ internal fun PreviewPlayer(
         }
         onDispose { player.removeListener(listener) }
     }
-    LaunchedEffect(clip.uri) {
+    LaunchedEffect(clip.uri, start, end) {
         while (true) {
             position = player.currentPosition.coerceAtLeast(0)
-            delay(180)
+            if (trim.endMs != null && position >= end && player.playWhenReady) {
+                player.pause()
+                position = end
+            }
+            delay(if (trim.endMs != null && player.isPlaying) (end - position).coerceIn(16, 75) else 100)
         }
     }
 
+    fun seek(time: Long) {
+        position = time.coerceIn(start, end)
+        player.seekTo(position)
+    }
     fun toggle() {
         if (player.playWhenReady) player.pause() else {
-            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+            if (player.playbackState == Player.STATE_ENDED || player.currentPosition !in start until end) seek(start)
             player.play()
         }
     }
-    fun seek(time: Long) {
-        position = time.coerceIn(0L, duration.coerceAtLeast(0L))
-        player.seekTo(position)
+    fun navigate(delta: Int) {
+        if (index + delta !in clips.indices) return
+        player.pause()
+        index += delta
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { if (!deleting) close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { if (!deleting) confirmDelete = false },
+                title = { Text(stringResource(R.string.delete_source)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(clip.displayName, style = MaterialTheme.typography.titleMedium)
+                        Text(Formatters.duration(clip.durationUs / 1000) + " · " + Formatters.bytes(clip.sizeBytes))
+                        Text(stringResource(R.string.delete_source_warning), color = MaterialTheme.colorScheme.error)
+                        if (deleting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }, enabled = !deleting) {
+                    Text(stringResource(R.string.cancel))
+                } },
+                confirmButton = {
+                    Button(enabled = canDelete && !deleting, colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                        onClick = {
+                            if (deleting) return@Button
+                            deleting = true
+                            player.stop()
+                            player.clearMediaItems()
+                            scope.launch {
+                                val success = viewModel.deleteOriginal(clip)
+                                deleting = false
+                                confirmDelete = false
+                                if (!success) {
+                                    deleteFailed = true
+                                    if (clip.hasVideo && clip.isReadable) {
+                                        player.setMediaItem(MediaItem.fromUri(clip.uri), start)
+                                        player.prepare()
+                                    }
+                                    return@launch
+                                }
+                                val remaining = clips.filterNot { it.uri.sameDocument(clip.uri) }
+                                turns.keys.removeAll { it.sameDocument(clip.uri) }
+                                trims.keys.removeAll { it.sameDocument(clip.uri) }
+                                includes.keys.removeAll { it.sameDocument(clip.uri) }
+                                removed.keys.removeAll { it.sameDocument(clip.uri) }
+                                if (remaining.isEmpty()) close() else {
+                                    index = index.coerceAtMost(remaining.lastIndex)
+                                    clips = remaining
+                                }
+                            }
+                        }) { Text(stringResource(R.string.delete_source)) }
+                })
+        }
+        if (deleteFailed) AlertDialog(onDismissRequest = { deleteFailed = false },
+            title = { Text(stringResource(R.string.delete_source)) },
+            text = { Text(stringResource(R.string.delete_source_failed)) },
+            confirmButton = { TextButton(onClick = { deleteFailed = false }) { Text(stringResource(R.string.ok)) } })
         Surface(Modifier.fillMaxSize().padding(8.dp), shape = RoundedCornerShape(22.dp)) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 val wide = maxWidth >= 620.dp
-                val videoHeight = (maxHeight - if (wide) 224.dp else 320.dp).coerceAtLeast(160.dp)
+                val videoHeight = (maxHeight - if (wide) 268.dp else 346.dp).coerceAtLeast(150.dp)
                 val angles: @Composable () -> Unit = {
                     Turn.entries.forEach { option ->
                         FilterChip(selected = option == turn, onClick = { turns[clip.uri] = option },
@@ -153,7 +233,11 @@ internal fun PreviewPlayer(
                             Text("${size.width} × ${size.height}  ·  ${clip.frameRate ?: "?"} FPS  ·  ${Formatters.bytes(clip.sizeBytes)}",
                                 style = MaterialTheme.typography.bodySmall)
                         }
-                        Text("${index + 1} / ${queue.clips.size}")
+                        Text("${index + 1} / ${clips.size}")
+                        IconButton(onClick = { player.pause(); confirmDelete = true }, enabled = canDelete,
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                            Icon(Icons.Default.DeleteForever, stringResource(R.string.delete_source))
+                        }
                         IconButton(onClick = { player.pause(); info = true }) {
                             Icon(Icons.Default.Info, stringResource(R.string.video_details))
                         }
@@ -161,7 +245,22 @@ internal fun PreviewPlayer(
                     }
                     Row(Modifier.height(videoHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
-                            .background(Color.Black).clickable(enabled = !failed) { toggle() },
+                            .background(Color.Black)
+                            .pointerInput(index) {
+                                var distance = 0f
+                                val threshold = (size.width * .14f).coerceIn(44.dp.toPx(), 88.dp.toPx())
+                                detectHorizontalDragGestures(
+                                    onDragStart = { distance = 0f },
+                                    onDragEnd = {
+                                        if (distance <= -threshold) navigate(1)
+                                        if (distance >= threshold) navigate(-1)
+                                    }
+                                ) { change, delta ->
+                                    change.consume()
+                                    distance += delta
+                                }
+                            }
+                            .clickable(enabled = !failed) { toggle() },
                             contentAlignment = Alignment.Center) {
                             val size = clip.displaySize
                             val sideways = turn.clockwise % 180 != 0
@@ -187,16 +286,27 @@ internal fun PreviewPlayer(
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Formatters.duration(seeking?.toLong() ?: position), style = MaterialTheme.typography.labelMedium)
-                        Slider(value = seeking ?: position.coerceAtMost(duration).toFloat(),
-                            onValueChange = { seeking = it }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                        Text(Formatters.duration(seeking?.toLong() ?: position.coerceIn(start, end)), style = MaterialTheme.typography.labelMedium)
+                        Slider(value = seeking ?: position.coerceIn(start, end).toFloat(),
+                            onValueChange = { seeking = it }, valueRange = start.toFloat()..end.toFloat(),
                             enabled = !failed && canSeek,
+                            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .20f)),
                             onValueChangeFinished = { seeking?.let { seek(it.toLong()) }; seeking = null },
                             modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                        Text(Formatters.duration(duration), style = MaterialTheme.typography.labelMedium)
+                        Text(Formatters.duration(end), style = MaterialTheme.typography.labelMedium)
+                    }
+                    key(clip.uri) {
+                        TrimControls(trim, duration, enabled = !failed && canSeek && (!custom || clip.customEligible),
+                            pause = { player.pause() },
+                            apply = { changed ->
+                                player.pause()
+                                trims[clip.uri] = changed
+                                position = changed.startMs
+                                player.seekTo(position)
+                            })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        IconButton(onClick = { index-- }, enabled = index > 0) { Icon(Icons.Default.SkipPrevious, stringResource(R.string.previous)) }
+                        IconButton(onClick = { navigate(-1) }, enabled = index > 0) { Icon(Icons.Default.SkipPrevious, stringResource(R.string.previous)) }
                         IconButton(onClick = { seek(position - 5000) }, enabled = !failed && canSeek) {
                             Icon(Icons.Default.Replay5, stringResource(R.string.rewind))
                         }
@@ -206,7 +316,7 @@ internal fun PreviewPlayer(
                         IconButton(onClick = { seek(position + 5000) }, enabled = !failed && canSeek) {
                             Icon(Icons.Default.Forward5, stringResource(R.string.forward))
                         }
-                        IconButton(onClick = { index++ }, enabled = index < queue.clips.lastIndex) { Icon(Icons.Default.SkipNext, stringResource(R.string.next_clip)) }
+                        IconButton(onClick = { navigate(1) }, enabled = index < clips.lastIndex) { Icon(Icons.Default.SkipNext, stringResource(R.string.next_clip)) }
                         IconButton(onClick = { muted = !muted; player.volume = if (muted) 0f else 1f }) {
                             Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, if (muted) stringResource(R.string.unmute) else stringResource(R.string.mute))
                         }
@@ -228,7 +338,7 @@ internal fun PreviewPlayer(
                         }
                         TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
                         Button(onClick = {
-                            viewModel.applyPreview(queue.date, turns, includes, removed.keys)
+                            viewModel.applyPreview(queue.date, turns, includes, removed.keys, trims)
                             close()
                         }) { Text(if (removed.isEmpty()) stringResource(R.string.apply_changes) else stringResource(R.string.apply_remove, removed.size)) }
                     }

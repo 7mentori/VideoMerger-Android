@@ -17,6 +17,7 @@ import com.videomerger.tablet.model.isMp4Name
 import com.videomerger.tablet.model.moving
 import com.videomerger.tablet.model.shootingOrder
 import com.videomerger.tablet.model.requiresTranscoding
+import com.videomerger.tablet.model.ClipTrim
 import com.videomerger.tablet.media.VideoNameParser
 import com.videomerger.tablet.media.NamingOptions
 import com.videomerger.tablet.media.mergeIssue
@@ -33,6 +34,9 @@ import com.videomerger.tablet.service.MergeForegroundService
 import com.videomerger.tablet.service.MergeRuntime
 import com.videomerger.tablet.storage.MediaStoreOutputRepository
 import com.videomerger.tablet.storage.SafSourceRepository
+import com.videomerger.tablet.storage.sameDocument
+import com.videomerger.tablet.repository.withoutDocument
+import kotlinx.coroutines.async
 import com.videomerger.tablet.util.StorageSpace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,12 +130,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setSourceFolder(uri: Uri) {
         _isBusy.value = true
         viewModelScope.launch(Dispatchers.IO) {
-            val permissionPersisted = try {
-                app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                true
-            } catch (_: SecurityException) {
-                false
-            }
+            val permissionPersisted = sourceRepository.persistAccess(uri)
             val readable = permissionPersisted && sourceRepository.canReadTree(uri)
             withContext(Dispatchers.Main) {
                 _isBusy.value = false
@@ -144,7 +143,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     runCatching {
                         app.contentResolver.releasePersistableUriPermission(
                             previousUri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                         )
                     }
                 }
@@ -312,12 +311,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     try {
                         val (name, size) = queryDocumentDetails(uri)
                         if (!name.isMp4Name() || _customClips.value.any { it.uri == uri }) return@mapNotNull null
-                        val permissionPersisted = try {
-                            app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            true
-                        } catch (_: SecurityException) {
-                            false
-                        }
+                        val permissionPersisted = sourceRepository.persistAccess(uri)
                         val parsed = VideoNameParser.parse(name)
                         if (!permissionPersisted) {
                             VideoClip(uri, name, size, parsed, issue = localized(R.string.file_permission_error))
@@ -371,8 +365,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         })
     }
 
-    fun applyPreview(date: String?, turns: Map<Uri, Turn>, selection: Map<Uri, Boolean>, removed: Set<Uri>) {
-        fun update(clip: VideoClip) = turns[clip.uri]?.let { clip.copy(turn = it) } ?: clip
+    fun applyPreview(date: String?, turns: Map<Uri, Turn>, selection: Map<Uri, Boolean>,
+                     removed: Set<Uri>, trims: Map<Uri, ClipTrim>) {
+        fun update(clip: VideoClip) = clip.copy(turn = turns[clip.uri] ?: clip.turn, trim = trims[clip.uri] ?: clip.trim)
         if (date == null) {
             _customClips.value = _customClips.value.filterNot { it.uri in removed }.map(::update)
             _customIssues.value = _customClips.value.filter { it.issue != null }.map { "${it.displayName}：${it.issue}" }
@@ -386,6 +381,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             updateSelectedDates()
         }
     }
+
+    // Finish updating both lists even if the preview is recreated during the provider call.
+    internal suspend fun deleteOriginal(clip: VideoClip): Boolean = viewModelScope.async {
+        if (_isBusy.value || _isAnalyzing.value || MergeRuntime.state.value.isRunning) return@async false
+        _isBusy.value = true
+        try {
+            val deleted = withContext(Dispatchers.IO) {
+                runCatching { sourceRepository.deleteOriginal(clip) }.getOrDefault(false)
+            }
+            if (!deleted) return@async false
+            _analysis.value = _analysis.value?.withoutDocument(clip.uri)
+            _selectedClipUris.value = _selectedClipUris.value.filterNot { Uri.parse(it).sameDocument(clip.uri) }.toSet()
+            updateSelectedDates()
+            _customClips.value = _customClips.value.filterNot { it.uri.sameDocument(clip.uri) }
+            _customIssues.value = _customClips.value.filter { it.issue != null }.map { "${it.displayName}：${it.issue}" }
+            runCatching { thumbnails.forget(clip) }
+            true
+        } finally {
+            _isBusy.value = false
+        }
+    }.await()
 
     fun removeCustomClip(index: Int) {
         val current = _customClips.value.toMutableList()

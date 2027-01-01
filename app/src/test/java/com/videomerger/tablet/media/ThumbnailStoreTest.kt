@@ -8,6 +8,18 @@ import org.junit.rules.TemporaryFolder
 class ThumbnailStoreTest {
     @get:Rule val temp = TemporaryFolder()
 
+    @Test fun deletingOneSourceOnlyForgetsItsOwnPreview() {
+        val dir = temp.newFolder()
+        val store = ThumbnailStore(dir)
+        store.write("old", ByteArray(4))
+        store.write("keep", ByteArray(16))
+        store.remove("old")
+        store.remove("old")
+        assertFalse(dir.resolve("old").exists())
+        assertArrayEquals(ByteArray(16), store.read("keep"))
+        assertEquals(16L to 1, store.stats())
+    }
+
     @Test fun evictsLeastRecentlyReadAndHonorsBudget() {
         val thumbnails = ThumbnailStore(temp.newFolder(), 8)
         thumbnails.write("a", ByteArray(4))

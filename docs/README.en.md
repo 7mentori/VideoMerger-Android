@@ -84,6 +84,18 @@ Compatible tracks with the same resulting rotation can merge directly. Mixed ang
 
 ![Development build · Orientation](images/en/angle.png)
 
+### Swipe and trim in preview
+
+[Download the trimming preview APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-trim-1/VideoMerger-trim-preview-1.apk)
+
+Open a thumbnail in Daily or Custom. Swipe left for the next clip or right for the previous one. Seek with the upper slider. Drag the handles beside the scissors to keep a section. The restore icon resets just this clip.
+
+Swiping keeps pending edits. Apply saves all edits from this preview and Cancel discards them. Trimming re-encodes the group and leaves the originals untouched.
+
+**Delete original video** · The red bin in the preview shows the filename, original duration and size. Confirming immediately deletes the entire file on the card or device. Cancel cannot undo it. To skip a clip, uncheck it or remove it from the custom list. Reselect the folder or file if write access is missing after updating. Read-only devices cannot delete files.
+
+![Swipe and trim in preview](images/en/trim.png)
+
 ## Output and limits
 
 - Find exports in `Movies/VideoMerger/`. A numeric suffix prevents overwrites. Interrupted jobs may leave partial files.

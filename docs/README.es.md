@@ -84,6 +84,18 @@ Si los formatos son compatibles y los ángulos corregidos coinciden, se puede un
 
 ![Versión de desarrollo · Orientación](images/en/angle.png)
 
+### Deslizar y recortar en la vista previa
+
+[Descargar el APK de prueba de recorte](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-trim-1/VideoMerger-trim-preview-1.apk)
+
+Abre una miniatura en Daily o Custom. Desliza hacia la izquierda para avanzar o hacia la derecha para volver. La barra superior controla la reproducción. Arrastra los dos extremos junto a las tijeras para elegir qué conservar. El icono de restauración restablece solo ese vídeo.
+
+Al cambiar de vídeo se conservan los ajustes pendientes. Apply guarda todos los cambios de esta vista previa y Cancel los descarta. El recorte recodifica el grupo sin modificar los originales.
+
+**Eliminar el vídeo original** · La papelera roja de la vista previa muestra el nombre, la duración original y el tamaño. Al confirmar se elimina todo el archivo de la tarjeta o del dispositivo de inmediato. Cancelar no deshace esta acción. Para omitirlo, desmárcalo o quítalo de la lista personalizada. Si falta permiso de escritura, vuelve a seleccionar la carpeta o el archivo. No se puede eliminar en modo de solo lectura.
+
+![Deslizar y recortar en la vista previa](images/en/trim.png)
+
 ## Resultados y límites
 
 - Los vídeos se guardan en `Movies/VideoMerger/`. Se añade un número para evitar sobrescrituras. Una interrupción puede dejar un archivo parcial.

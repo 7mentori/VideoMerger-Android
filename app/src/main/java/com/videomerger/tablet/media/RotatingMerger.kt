@@ -25,7 +25,14 @@ internal class RotatingMerger(private val context: Context) {
     // Called on the service worker. Transformer itself requires a Looper.
     fun merge(clips: List<VideoClip>, output: ParcelFileDescriptor, status: (String, Double) -> Unit) {
         val items = clips.map { clip ->
-            EditedMediaItem.Builder(MediaItem.fromUri(clip.uri)).apply {
+            val source = MediaItem.Builder().setUri(clip.uri)
+            if (clip.trim.active) {
+                // Clip the source timeline (audio and video) before applying rotation effects.
+                val range = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(clip.trim.startMs)
+                clip.trim.endMs?.let { range.setEndPositionMs(it) }
+                source.setClippingConfiguration(range.build())
+            }
+            EditedMediaItem.Builder(source.build()).apply {
                 if (clip.turn != Turn.NONE) {
                     // Media3 uses counterclockwise angles, Compose uses clockwise.
                     val effect = ScaleAndRotateTransformation.Builder()
@@ -38,7 +45,7 @@ internal class RotatingMerger(private val context: Context) {
         val temp = File.createTempFile("rotation-", ".mp4", context.cacheDir)
         try {
             status(localized(R.string.transcoding), 0.0)
-            val duration = clips.sumOf { it.durationUs }.takeIf { clips.all { c -> c.durationUs > 0 } } ?: 0L
+            val duration = clips.sumOf { it.keptDurationUs }.takeIf { clips.all { c -> c.keptDurationUs > 0 } } ?: 0L
             val writtenUs = AtomicLong()
             runBlocking {
                 withContext(Dispatchers.Main) {

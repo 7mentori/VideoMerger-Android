@@ -276,7 +276,12 @@
 
     <string name="merge_title">"影片正在合併中"</string>
     <string name="job_count">"%1$s/%2$s 項"</string>
-    <string name="stay_in_app">"請勿切換 App 或離開程式，以免工作中斷或造成輸出失敗。"</string>
+    <string name="stay_in_app">"可切換至其他 App，請保持來源裝置連線，勿強制停止程式。"</string>
+    <string name="direct_merge">"直接合併中（免轉碼）"</string>
+    <string name="clip_encoding">"本片轉碼原因：%1$s"</string>
+    <string name="group_encoding">"同組影片有調整（%1$s），整組統一轉碼"</string>
+    <string name="clip_active">"處理中"</string>
+    <string name="clip_done">"已處理"</string>
     <string name="job_status">"%1$s　%2$s/%3$s 項"</string>
     <string name="overall">"整體工作進度 %1$s%%"</string>
     <string name="current_job">"目前項目：%1$s"</string>

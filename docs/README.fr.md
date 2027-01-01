@@ -96,12 +96,22 @@ Le changement de clip conserve les modifications en attente. Apply les valide to
 
 ![Balayage et montage sur la bande de vignettes](images/en/trim.png)
 
+### Suivi de la fusion en arrière-plan
+
+[Télécharger l’APK de test du suivi de fusion](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
+
+Une fois la fusion lancée, vous pouvez changer d’application. Autorisez les notifications pour voir le pourcentage global, le nom du fichier et l’étape en cours. Développez la notification pour connaître la raison du réencodage ou touchez-la pour revenir. Gardez la source connectée et évitez de forcer l’arrêt de l’application.
+
+Dans Daily, toute la zone sous la progression fixe défile. Un repère bleu indique le clip en cours et les vignettes traitées s’assombrissent. Vérifiez le bilan final pour confirmer l’enregistrement.
+
+![Progression et vignettes traitées sur un émulateur en anglais avec des vidéos de démonstration](images/en/progress.png)
+
 ## Sortie et limites
 
 - Les vidéos sont enregistrées dans `Movies/VideoMerger/`. Un numéro évite d’écraser un fichier existant. Une interruption peut laisser un fichier partiel.
 - Daily analyse le premier niveau du dossier. Les fichiers autres que MP4, sans son ou illisibles sont ignorés. Utilisez Custom pour les fichiers MP4 portant un autre nom.
 - Les deux modes acceptent aussi les résolutions autres que la 4K. Prévoyez au moins deux vidéos avec audio par sortie. La résolution après rotation et la fréquence d’images doivent correspondre. La fusion directe exige des formats audio et vidéo compatibles.
-- Faire pivoter un clip réencode toutes les vidéos sélectionnées du groupe. Le format audio doit rester compatible. Prévoyez de l’espace temporaire, gardez la carte branchée et laissez l’application au premier plan.
+- Un découpage ou une rotation nécessitant un réencodage entraîne le réencodage du groupe sélectionné. Vérifiez la compatibilité audio et prévoyez de l’espace libre.
 - Si les horodatages reculent, conservez les originaux. Convertissez les séquences concernées en copies MP4 compatibles avec des horodatages croissants avant de réessayer.
 
 <details>

@@ -9,6 +9,8 @@ import android.os.SystemClock
 import androidx.media3.muxer.Muxer
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicInteger
+import androidx.media3.common.util.Clock
 import android.os.ParcelFileDescriptor
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -22,10 +24,12 @@ import java.io.File
 
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class RotatingMerger(private val context: Context) {
+    data class Update(val status: String, val fraction: Double, val input: Int?, val bytes: Long)
+
     // Called on the service worker. Transformer itself requires a Looper.
-    fun merge(clips: List<VideoClip>, output: ParcelFileDescriptor, status: (String, Double) -> Unit) {
-        val items = clips.map { clip ->
-            val source = MediaItem.Builder().setUri(clip.uri)
+    fun merge(clips: List<VideoClip>, output: ParcelFileDescriptor, status: (Update) -> Unit) {
+        val items = clips.mapIndexed { index, clip ->
+            val source = MediaItem.Builder().setUri(clip.uri).setMediaId(index.toString())
             if (clip.trim.active) {
                 // Clip the source timeline (audio and video) before applying rotation effects.
                 val range = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(clip.trim.startMs)
@@ -44,13 +48,26 @@ internal class RotatingMerger(private val context: Context) {
         val composition = Composition.Builder(EditedMediaItemSequence(items)).build()
         val temp = File.createTempFile("rotation-", ".mp4", context.cacheDir)
         try {
-            status(localized(R.string.transcoding), 0.0)
+            status(Update(localized(R.string.transcoding), 0.0, 0, 0))
             val duration = clips.sumOf { it.keptDurationUs }.takeIf { clips.all { c -> c.keptDurationUs > 0 } } ?: 0L
             val writtenUs = AtomicLong()
+            val current = AtomicInteger(0)
             runBlocking {
                 withContext(Dispatchers.Main) {
                     val done = CompletableDeferred<Unit>()
+                    // Track the single sequential input, independent of keyframes, cuts or missing durations.
+                    val factory = DefaultAssetLoaderFactory(context, DefaultDecoderFactory(context), Clock.DEFAULT)
+                    val tracking = AssetLoader.Factory { item, looper, listener, settings ->
+                        val loader = factory.createAssetLoader(item, looper, listener, settings)
+                        object : AssetLoader by loader {
+                            override fun start() {
+                                current.set(item.mediaItem.mediaId.toInt())
+                                loader.start()
+                            }
+                        }
+                    }
                     val transformer = Transformer.Builder(context)
+                        .setAssetLoaderFactory(tracking)
                         .setMuxerFactory(TrackingMuxerFactory(writtenUs))
                         .addListener(object : Transformer.Listener {
                             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -74,9 +91,9 @@ internal class RotatingMerger(private val context: Context) {
                                 transformer.getProgress(progress) == Transformer.PROGRESS_STATE_AVAILABLE -> progress.progress
                                 else -> null
                             }
-                            if (percent != null) {
-                                status(localized(R.string.transcoding_progress, percent), .95 * percent / 100)
-                            }
+                            val label = if (percent == null) localized(R.string.transcoding)
+                                else localized(R.string.transcoding_progress, percent)
+                            status(Update(label, .95 * (percent ?: 0) / 100, current.get(), temp.length()))
                             delay(250)
                         }
                         done.await()
@@ -93,7 +110,7 @@ internal class RotatingMerger(private val context: Context) {
             val total = temp.length()
             var copied = 0L
             var updated = SystemClock.elapsedRealtime()
-            status(writing, .95)
+            status(Update(writing, .95, null, 0))
             temp.inputStream().use { input ->
                 ParcelFileDescriptor.AutoCloseOutputStream(output.dup()).use { stream ->
                     val buffer = ByteArray(1024 * 1024)
@@ -105,7 +122,7 @@ internal class RotatingMerger(private val context: Context) {
                         copied += count
                         val now = SystemClock.elapsedRealtime()
                         if (now - updated >= 250) {
-                            status(writing, .95 + .05 * copied / total)
+                            status(Update(writing, .95 + .05 * copied / total, null, copied))
                             updated = now
                         }
                     }

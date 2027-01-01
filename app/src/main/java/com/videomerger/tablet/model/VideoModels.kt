@@ -105,6 +105,7 @@ data class RunUiState(
     val progressPercent: Int? = null,
     val currentLabel: String = "",
     val currentFile: String = "",
+    val clipProgress: ClipProgress = ClipProgress(),
     val completedJobs: Int = 0,
     val totalJobs: Int = 0,
     val elapsedMs: Long = 0L,

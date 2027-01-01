@@ -634,29 +634,32 @@ private fun DailyScreen(
     Column(
         modifier.fillMaxSize().padding(horizontal = 18.dp)
     ) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
-            ScreenHeading(stringResource(R.string.daily), Icons.Default.PlayArrow)
-
-            OutlinedButton(
-                onClick = { viewModel.analyzeDaily() },
-                enabled = !isAnalyzing && !runState.isRunning
+        val heading: @Composable () -> Unit = {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                if (isAnalyzing) {
-                    CircularProgressIndicator(
-                        Modifier.size(16.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(Icons.Default.Refresh, null)
+                ScreenHeading(stringResource(R.string.daily), Icons.Default.PlayArrow)
+
+                OutlinedButton(
+                    onClick = { viewModel.analyzeDaily() },
+                    enabled = !isAnalyzing && !runState.isRunning
+                ) {
+                    if (isAnalyzing) {
+                        CircularProgressIndicator(
+                            Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Default.Refresh, null)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (analysis == null) stringResource(R.string.scan) else stringResource(R.string.rescan))
                 }
-                Spacer(Modifier.width(6.dp))
-                Text(if (analysis == null) stringResource(R.string.scan) else stringResource(R.string.rescan))
             }
         }
+        if (analysis == null || isAnalyzing) heading()
 
         when {
             analysis == null && !isAnalyzing -> {
@@ -718,94 +721,100 @@ private fun DailyScreen(
             }
 
             else -> {
-                AppCard(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(R.string.days_selected, selectedGroups.size, groups.size), fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.video_count, selectedClips.size), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.estimated, Formatters.bytes(selectedBytes)), fontWeight = FontWeight.SemiBold)
-                        }
-                        Text(stringResource(R.string.space_estimate, Formatters.bytes(free), if (free == null) stringResource(R.string.unknown) else Formatters.bytes(free - selectedBytes)),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-                        when {
-                            selectedGroups.isEmpty() -> {
-                                Text(
-                                    stringResource(R.string.pick_two),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            mismatch != null -> Text(
-                                stringResource(R.string.date_mismatch, mismatch), color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            !canFit -> {
-                                Text(
-                                    stringResource(R.string.no_space),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            free == null -> {
-                                Text(
-                                    stringResource(R.string.space_prompt),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = onStart,
-                    enabled = selectedGroups.isNotEmpty() && mismatch == null &&
-                        canFit &&
-                        !runState.isRunning,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
-                ) {
-                    Icon(Icons.Default.PlayArrow, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.start_merge))
-                }
-
                 val dateOrder by viewModel.dateOrder.collectAsStateWithLifecycle()
                 val displayedGroups = remember(groups, dateOrder) { dateOrder.arrange(groups) }
                 val listState = rememberLazyListState()
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.dates),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    val newestFirst = dateOrder == DateOrder.NEWEST_FIRST
-                    OutlinedButton(
-                        enabled = groups.size > 1 && !reorder.active,
-                        onClick = {
-                            viewModel.toggleDateOrder()
-                            listState.requestScrollToItem(0)
+                val header: @Composable () -> Unit = {
+                    Column(Modifier.fillMaxWidth()) {
+                        heading()
+                        AppCard(Modifier.fillMaxWidth()) {
+                            Column(
+                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stringResource(R.string.days_selected, selectedGroups.size, groups.size), fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.video_count, selectedClips.size), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.estimated, Formatters.bytes(selectedBytes)), fontWeight = FontWeight.SemiBold)
+                                }
+                                Text(stringResource(R.string.space_estimate, Formatters.bytes(free), if (free == null) stringResource(R.string.unknown) else Formatters.bytes(free - selectedBytes)),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                                when {
+                                    selectedGroups.isEmpty() -> {
+                                        Text(
+                                            stringResource(R.string.pick_two),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                    mismatch != null -> Text(
+                                        stringResource(R.string.date_mismatch, mismatch), color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    !canFit -> {
+                                        Text(
+                                            stringResource(R.string.no_space),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                    free == null -> {
+                                        Text(
+                                            stringResource(R.string.space_prompt),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                            }
                         }
-                    ) {
-                        Icon(
-                            if (newestFirst) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                            contentDescription = if (newestFirst) stringResource(R.string.sort_ascending) else stringResource(R.string.sort_descending),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (newestFirst) stringResource(R.string.newest) else stringResource(R.string.oldest))
+
+                        Button(
+                            onClick = onStart,
+                            enabled = selectedGroups.isNotEmpty() && mismatch == null &&
+                                canFit &&
+                                !runState.isRunning,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
+                        ) {
+                            Icon(Icons.Default.PlayArrow, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.start_merge))
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(R.string.dates),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            val newestFirst = dateOrder == DateOrder.NEWEST_FIRST
+                            OutlinedButton(
+                                enabled = groups.size > 1 && !reorder.active,
+                                onClick = {
+                                    viewModel.toggleDateOrder()
+                                    listState.requestScrollToItem(0)
+                                }
+                            ) {
+                                Icon(
+                                    if (newestFirst) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                                    contentDescription = if (newestFirst) stringResource(R.string.sort_ascending) else stringResource(R.string.sort_descending),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (newestFirst) stringResource(R.string.newest) else stringResource(R.string.oldest))
+                            }
+                        }
                     }
                 }
+                if (!runState.isRunning) header()
 
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val layout = GalleryLayout(maxWidth.value)
                     ReorderList(Modifier.fillMaxSize(), reorder, !runState.isRunning, viewModel::moveClip,
                         state = listState,
                         lastIndex = { date -> groups.first { it.date.toString() == date }.clips.lastIndex }) {
+                        if (runState.isRunning) item(key = "daily-header") { header() }
                         if (runState.finished && runState.mode == MergeMode.DAILY) {
                             item {
                                 RunResultsCard(runState)
@@ -845,6 +854,7 @@ private fun DailyScreen(
                                 val ordered = reorder.ordered(date, group.clips)
                                 if (grid) {
                                     galleryRows(ordered, date, layout, reorder,
+                                        progress = runState.clipProgress.takeIf { runState.isRunning && runState.mode == MergeMode.DAILY },
                                         selected = selectedClipUris, toggle = viewModel::setClipSelected,
                                         open = { preview = PreviewQueue(group.clips, it, date) })
                                 } else {
@@ -1195,7 +1205,8 @@ private fun CustomScreen(
                     val ordered = reorder.ordered(null, clips)
                     val open: (Int) -> Unit = { preview = PreviewQueue(clips, it) }
                     if (grid) {
-                        galleryRows(ordered, null, layout, reorder, open = open, remove = viewModel::removeCustomClip)
+                        galleryRows(ordered, null, layout, reorder, open = open, remove = viewModel::removeCustomClip,
+                            progress = runState.clipProgress.takeIf { runState.isRunning && runState.mode == MergeMode.CUSTOM })
                     } else {
                         itemsIndexed(ordered, key = { i, _ -> "custom-$i" }) { index, clip ->
                             Card(onClick = { open(index) },
@@ -1397,21 +1408,11 @@ private fun RunProgressCard(
             }
 
             if (!compact) {
-                Text(
-                    stringResource(R.string.stay_in_app),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    stringResource(R.string.job_status, state.status, state.completedJobs, state.totalJobs),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            } else {
-                Text(
-                    state.status,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Text(stringResource(R.string.stay_in_app), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
             }
+            Text(listOf(state.currentLabel, state.status).filter { it.isNotBlank() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
             if (state.progressPercent != null) {
                 LinearProgressIndicator(
@@ -1428,22 +1429,14 @@ private fun RunProgressCard(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
-            if (state.currentLabel.isNotBlank()) {
-                Text(
-                    stringResource(R.string.current_job, state.currentLabel),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
             if (state.currentFile.isNotBlank()) {
-                Text(
-                    stringResource(R.string.current_file, state.currentFile),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Text(state.clipProgress.fileLabel(state.currentFile),
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (state.clipProgress.reason.isNotBlank()) {
+                Text(state.clipProgress.reason, color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall)
             }
 
             if (!compact) {

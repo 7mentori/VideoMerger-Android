@@ -12,17 +12,38 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.videomerger.tablet.MainActivity
 import com.videomerger.tablet.R
 import com.videomerger.tablet.app.AppPreferences
+import com.videomerger.tablet.model.RunUiState
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MergeForegroundService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerStarted = AtomicBoolean(false)
-    private var currentNotificationText = localized(R.string.merging)
+    private val handler = Handler(Looper.getMainLooper())
+    private val refresh = object : Runnable {
+        private var last: String? = null
+
+        override fun run() {
+            val state = MergeRuntime.state.value
+            if (!state.isRunning) return
+            val key = "${state.progressPercent}|${state.currentLabel}|${state.status}|${state.currentFile}|${state.clipProgress.number}"
+            if (last != key) {
+                try {
+                    getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(state))
+                    last = key
+                } catch (_: SecurityException) {
+                    // A notification permission change must never abort an export.
+                }
+            }
+            handler.postDelayed(this, 750L)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -35,7 +56,8 @@ class MergeForegroundService : Service() {
             return START_NOT_STICKY
         }
 
-        val notification = buildNotification(currentNotificationText)
+        if (workerStarted.get()) return START_NOT_STICKY
+        val notification = buildNotification(MergeRuntime.state.value)
         when {
             Build.VERSION.SDK_INT >= 35 -> startForeground(
                 NOTIFICATION_ID,
@@ -57,21 +79,20 @@ class MergeForegroundService : Service() {
             return START_NOT_STICKY
         }
         if (workerStarted.compareAndSet(false, true)) {
+            handler.post(refresh)
             executor.execute {
                 try {
-                    MergeCoordinator(applicationContext).execute(request) { text ->
-                        currentNotificationText = text
-                        getSystemService(NotificationManager::class.java).notify(
-                            NOTIFICATION_ID,
-                            buildNotification(text)
-                        )
-                    }
+                    MergeCoordinator(applicationContext).execute(request)
                     playCompletionFeedbackIfEnabled()
                 } catch (error: Exception) {
                     MergeRuntime.resetAfterServiceFailure(error.message ?: error.javaClass.simpleName)
                 } finally {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
+                    handler.post {
+                        handler.removeCallbacks(refresh)
+                        workerStarted.set(false)
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
                 }
             }
         }
@@ -79,6 +100,7 @@ class MergeForegroundService : Service() {
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
+        handler.removeCallbacks(refresh)
         MergeRuntime.requestStop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
@@ -87,6 +109,7 @@ class MergeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        handler.removeCallbacks(refresh)
         executor.shutdown()
         super.onDestroy()
     }
@@ -105,7 +128,7 @@ class MergeForegroundService : Service() {
         }
     }
 
-    private fun buildNotification(text: String): Notification {
+    private fun buildNotification(state: RunUiState): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             10,
@@ -118,10 +141,23 @@ class MergeForegroundService : Service() {
             Intent(this, MergeForegroundService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val percent = state.progressPercent
+        val title = if (percent == null) localized(R.string.merging) else localized(R.string.overall, percent)
+        val phase = if (state.clipProgress.isEncoding && !MergeRuntime.shouldStop())
+            localized(R.string.transcoding) else state.status
+        val file = state.clipProgress.fileLabel(state.currentFile).ifBlank { state.currentLabel }
+        val details = listOf(file, state.clipProgress.reason, state.currentLabel)
+            .filter { it.isNotBlank() }.distinct().joinToString("\n")
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle(localized(R.string.merging))
-            .setContentText(text)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("$title · $phase")
+            .setContentText(file)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(details))
+            .setProgress(100, percent ?: 0, percent == null)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setShowWhen(false)
+            .setSilent(true)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)

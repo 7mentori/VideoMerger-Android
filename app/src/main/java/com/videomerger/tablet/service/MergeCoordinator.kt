@@ -16,6 +16,9 @@ import com.videomerger.tablet.model.MergeMode
 import com.videomerger.tablet.model.MergeRequest
 import com.videomerger.tablet.model.ResultStatus
 import com.videomerger.tablet.model.VideoClip
+import com.videomerger.tablet.model.ClipTracker
+import com.videomerger.tablet.model.ClipProgress
+import com.videomerger.tablet.model.encodingReasons
 import com.videomerger.tablet.repository.LatestRunLogger
 import com.videomerger.tablet.storage.MediaStoreOutputRepository
 import com.videomerger.tablet.storage.SafSourceRepository
@@ -24,10 +27,7 @@ import java.io.IOException
 
 class MergeCoordinator(private val context: Context) {
 
-    fun execute(
-        request: MergeRequest,
-        onNotificationText: (String) -> Unit
-    ) {
+    fun execute(request: MergeRequest) {
         val outputRepository = MediaStoreOutputRepository(context)
         val logger = LatestRunLogger(context)
         val engine = NativeMp4Merger(context)
@@ -45,6 +45,7 @@ class MergeCoordinator(private val context: Context) {
         }
 
         var stopped = false
+        var publishedClips = emptySet<String>()
         var insufficientSpace = false
         var sourceUnavailable = false
 
@@ -114,6 +115,7 @@ class MergeCoordinator(private val context: Context) {
                         status = localized(R.string.preparing),
                         currentLabel = job.label,
                         currentFile = "",
+                        clipProgress = ClipProgress(publishedClips),
                         completedJobs = jobIndex,
                         totalJobs = request.jobs.size,
                         progressPercent = progress.percent(jobIndex, 0.0),
@@ -123,8 +125,6 @@ class MergeCoordinator(private val context: Context) {
                             SystemClock.elapsedRealtime() - startedElapsed
                     )
                 }
-
-                onNotificationText(localized(R.string.merging_label, job.label))
 
                 // 第一階段：重新檢查來源影片。
                 val validClips = mutableListOf<VideoClip>()
@@ -139,6 +139,7 @@ class MergeCoordinator(private val context: Context) {
                         it.copy(
                             status = localized(R.string.reading_source),
                             currentFile = clip.displayName,
+                            clipProgress = ClipProgress(publishedClips, number = index + 1, total = job.clips.size),
                             progressPercent = progress.percent(jobIndex, .03 * index / job.clips.size),
                             elapsedMs = now - startedElapsed,
                             currentJobElapsedMs = now - jobStartElapsed
@@ -262,6 +263,9 @@ class MergeCoordinator(private val context: Context) {
                     fileDescriptor = outputRepository.openForWrite(
                         created.uri
                     )
+                    val outputName = created.displayName
+                    val tracker = ClipTracker(validClips.map { it.uri.toString() }, publishedClips)
+                    val done = tracker.finished()
 
                     MergeRuntime.update {
                         it.copy(
@@ -277,10 +281,15 @@ class MergeCoordinator(private val context: Context) {
                     fun overall(fraction: Double) = progress.percent(jobIndex, .03 + .96 * fraction)
 
                     val skippedBeforeWrite = if (rotating) {
-                        RotatingMerger(context).merge(validClips, fileDescriptor) { status, fraction ->
+                        val reasons = encodingReasons(validClips)
+                        RotatingMerger(context).merge(validClips, fileDescriptor) { update ->
+                            val index = update.input
+                            val file = if (index == null) outputName else validClips[index].displayName
+                            val clips = if (index == null) done else tracker.processing(index, reasons[index])
                             MergeRuntime.update {
-                                it.copy(status = status, currentFile = job.label,
-                                    progressPercent = overall(fraction),
+                                it.copy(status = update.status, currentFile = file, clipProgress = clips,
+                                    currentOutputBytes = update.bytes,
+                                    progressPercent = overall(update.fraction),
                                     elapsedMs = SystemClock.elapsedRealtime() - startedElapsed,
                                     currentJobElapsedMs = SystemClock.elapsedRealtime() - jobStartElapsed)
                             }
@@ -292,13 +301,15 @@ class MergeCoordinator(private val context: Context) {
                         shouldStop = {
                             MergeRuntime.shouldStop()
                         },
-                        onCurrentFile = { fileName ->
+                        onCurrentFile = { index, checking ->
                             val now = SystemClock.elapsedRealtime()
 
                             MergeRuntime.update {
                                 it.copy(
-                                    status = localized(R.string.reading_source),
-                                    currentFile = fileName,
+                                    status = localized(if (checking) R.string.reading_source else R.string.direct_merge),
+                                    currentFile = validClips[index].displayName,
+                                    clipProgress = if (checking) ClipProgress(publishedClips, number = index + 1, total = validClips.size)
+                                        else tracker.processing(index),
                                     elapsedMs = now - startedElapsed,
                                     currentJobElapsedMs = now - jobStartElapsed
                                 )
@@ -313,7 +324,7 @@ class MergeCoordinator(private val context: Context) {
 
                                 MergeRuntime.update {
                                     it.copy(
-                                        status = localized(R.string.writing),
+                                        status = localized(R.string.direct_merge),
                                         elapsedMs = now - startedElapsed,
                                         currentJobElapsedMs = now - jobStartElapsed,
                                         progressPercent = overall(fraction),
@@ -361,13 +372,15 @@ class MergeCoordinator(private val context: Context) {
                     }
 
                     MergeRuntime.update {
-                        it.copy(status = localized(R.string.mux_done), progressPercent = overall(1.0))
+                        it.copy(status = localized(R.string.mux_done), progressPercent = overall(1.0),
+                            currentFile = outputName, clipProgress = done)
                     }
 
                     fileDescriptor.close()
                     fileDescriptor = null
 
                     outputRepository.publish(created.uri)
+                    publishedClips = done.completed
 
                     val bytes = outputRepository.querySize(created.uri)
 
@@ -557,6 +570,8 @@ class MergeCoordinator(private val context: Context) {
         MergeRuntime.update {
             it.copy(
                 isRunning = false,
+                clipProgress = ClipProgress(),
+                currentFile = "",
                 status = if (insufficientSpace) {
                     localized(R.string.storage_full)
                 } else {

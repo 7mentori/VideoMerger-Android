@@ -96,12 +96,22 @@ Al cambiar de vídeo se conservan los ajustes pendientes. Apply guarda todos los
 
 ![Deslizamiento y edición en la tira de miniaturas](images/en/trim.png)
 
+### Progreso y notificaciones en segundo plano
+
+[Descargar el APK de prueba del progreso de la unión](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
+
+Una vez iniciada la unión, puedes cambiar de aplicación. Permite las notificaciones para ver el porcentaje total, el nombre del archivo y la etapa actual. Amplía la notificación para ver el motivo de la recodificación o tócala para volver. Mantén la fuente conectada y evita forzar el cierre de la aplicación.
+
+En Daily puedes desplazar toda la zona bajo el panel fijo de progreso. Una marca azul indica el vídeo actual y las miniaturas procesadas se oscurecen. Comprueba el resultado final para confirmar que se guardó el archivo.
+
+![Progreso y miniaturas procesadas con vídeos de ejemplo en un emulador en inglés](images/en/progress.png)
+
 ## Resultados y límites
 
 - Los vídeos se guardan en `Movies/VideoMerger/`. Se añade un número para evitar sobrescrituras. Una interrupción puede dejar un archivo parcial.
 - Daily solo analiza el primer nivel de la carpeta. Omite archivos que no sean MP4, sin audio o ilegibles. Usa Custom para MP4 con otros nombres.
 - Ambos modos admiten resoluciones distintas de 4K. Cada salida requiere dos vídeos como mínimo con audio, los mismos FPS e idéntica resolución después del giro. La unión directa requiere formatos de vídeo y audio compatibles.
-- Al girar un solo vídeo se recodifican todos los seleccionados del grupo. El audio debe seguir siendo compatible. Reserva espacio adicional, mantén conectada la tarjeta y deja la aplicación en primer plano hasta que termine.
+- Un recorte o un giro que requiera recodificación hace que se recodifique todo el grupo seleccionado. Comprueba la compatibilidad del audio y reserva espacio libre.
 - Si las marcas de tiempo retroceden, conserva los originales. Convierte los clips afectados en copias MP4 compatibles con marcas de tiempo crecientes y vuelve a intentarlo.
 
 <details>

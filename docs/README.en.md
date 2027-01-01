@@ -96,12 +96,22 @@ Swiping keeps pending edits. Apply saves all edits from this preview and Cancel 
 
 ![Swipe and edit on the filmstrip](images/en/trim.png)
 
+### Merge progress and background notifications
+
+[Download the merge progress preview APK](https://github.com/7mentori/VideoMerger-Android/releases/download/preview-progress-1/VideoMerger-progress-preview-1.apk)
+
+Once merging starts, you can switch apps. Allow notifications to see the overall percentage, filename and processing stage. Expand the notification for the encoding reason or tap it to return. Keep the source connected and avoid force-stopping the app.
+
+In Daily, scroll the whole page below the fixed progress card. A blue badge marks the current clip and processed thumbnails dim. Check the final result to confirm the file was saved.
+
+![Merge progress and processed thumbnails with demo clips on an emulator](images/en/progress.png)
+
 ## Output and limits
 
 - Find exports in `Movies/VideoMerger/`. A numeric suffix prevents overwrites. Interrupted jobs may leave partial files.
 - Daily scans only the top level of the chosen folder. Non-MP4, silent and unreadable files are skipped. Use Custom for MP4 files with other names.
 - Both modes accept resolutions other than 4K. Each output needs at least two clips with audio. Frame rates and resolutions after rotation must match. Direct merging requires compatible audio and video formats.
-- Rotating any clip re-encodes the selected videos in that group. Audio formats must still match. Allow extra space, keep the app in the foreground and leave the card connected until the merge finishes.
+- Trimming or rotating a clip that requires encoding re-encodes the selected group. Audio formats must match. Allow extra space.
 - If the app reports timestamps going backwards, keep the originals and convert the affected clips to compatible MP4 copies with increasing timestamps before retrying.
 
 <details>

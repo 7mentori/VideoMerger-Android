@@ -276,7 +276,12 @@
 
     <string name="merge_title">"正在合并视频"</string>
     <string name="job_count">"%1$s/%2$s 项"</string>
-    <string name="stay_in_app">"请勿切换或退出应用，以免中断任务或导致输出失败。"</string>
+    <string name="stay_in_app">"可以切换应用，请保持源设备连接，勿强行停止应用。"</string>
+    <string name="direct_merge">"正在直接合并（无需转码）"</string>
+    <string name="clip_encoding">"本段转码原因：%1$s"</string>
+    <string name="group_encoding">"同组视频有调整（%1$s），整组统一转码"</string>
+    <string name="clip_active">"处理中"</string>
+    <string name="clip_done">"已处理"</string>
     <string name="job_status">"%1$s　%2$s/%3$s 项"</string>
     <string name="overall">"总进度 %1$s%%"</string>
     <string name="current_job">"当前项目：%1$s"</string>

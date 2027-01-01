@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Error
 import com.videomerger.tablet.model.Turn
+import com.videomerger.tablet.model.ClipProgress
 import com.videomerger.tablet.model.VideoClip
 import com.videomerger.tablet.util.Formatters
 
@@ -65,7 +66,8 @@ internal fun Frame(clip: VideoClip, turn: Turn) {
 internal fun LazyListScope.galleryRows(
     clips: List<VideoClip>, date: String?, layout: GalleryLayout, reorder: ClipReorder,
     open: (Int) -> Unit, selected: Set<String> = emptySet(),
-    toggle: ((String, Boolean) -> Unit)? = null, remove: ((Int) -> Unit)? = null
+    toggle: ((String, Boolean) -> Unit)? = null, remove: ((Int) -> Unit)? = null,
+    progress: ClipProgress? = null
 ) {
     items(layout.rows(clips.size), key = { "$date-row-$it" }) { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -76,6 +78,8 @@ internal fun LazyListScope.galleryRows(
                     val uri = clip.uri.toString()
                     ClipTile(clip, index, uri in selected,
                         reorder.cell(date, index, clip, true, Modifier.weight(1f)),
+                        processed = progress?.completed?.contains(uri) == true,
+                        active = progress?.active == uri,
                         toggle = toggle?.let { fn -> { value -> fn(uri, value) } },
                         open = { open(index) },
                         remove = remove?.let { fn -> { fn(index) } })
@@ -88,6 +92,7 @@ internal fun LazyListScope.galleryRows(
 @Composable
 private fun ClipTile(
     clip: VideoClip, index: Int, checked: Boolean, modifier: Modifier,
+    processed: Boolean, active: Boolean,
     toggle: ((Boolean) -> Unit)?, open: () -> Unit, remove: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -105,6 +110,14 @@ private fun ClipTile(
         Column(Modifier.padding(6.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(11.dp))) {
                 Frame(clip, clip.turn)
+                if (processed) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .62f)))
+                if (active || processed) {
+                    Text(stringResource(if (active) R.string.clip_active else R.string.clip_done),
+                        color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.align(Alignment.Center)
+                            .background(if (active) Color(0xFF115ED7) else Color(0xC00F2037), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 4.dp))
+                }
                 if (warning) {
                     Icon(
                         Icons.Default.Error, contentDescription = stringResource(R.string.angle_review),

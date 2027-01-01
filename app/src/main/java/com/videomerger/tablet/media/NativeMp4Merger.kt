@@ -45,7 +45,7 @@ class NativeMp4Merger(private val context: Context) {
         clips: List<VideoClip>,
         outputDescriptor: FileDescriptor,
         shouldStop: () -> Boolean,
-        onCurrentFile: (String) -> Unit,
+        onCurrentFile: (index: Int, checking: Boolean) -> Unit,
         onOutputProgress: (timeUs: Long, payloadBytesWritten: Long, clipIndex: Int) -> Unit
     ): MergeStats {
 
@@ -66,7 +66,7 @@ class NativeMp4Merger(private val context: Context) {
             for ((index, clip) in clips.withIndex()) {
                 if (shouldStop()) throw MergeStoppedException()
 
-                onCurrentFile(clip.displayName)
+                onCurrentFile(index, true)
 
                 val extractor = try {
                     createSelectedExtractor(clip.uri).also {
@@ -149,7 +149,7 @@ class NativeMp4Merger(private val context: Context) {
             for ((clipIndex, clip) in clips.withIndex()) {
                 if (shouldStop()) throw MergeStoppedException()
 
-                onCurrentFile(clip.displayName)
+                onCurrentFile(clipIndex, false)
 
                 val currentExtractor = extractors[clipIndex]
                 val tracks = findTracks(currentExtractor)

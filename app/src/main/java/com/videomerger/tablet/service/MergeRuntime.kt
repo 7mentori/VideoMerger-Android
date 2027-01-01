@@ -47,7 +47,8 @@ object MergeRuntime {
     }
 
     fun update(transform: (RunUiState) -> RunUiState) {
-        mutableState.value = transform(mutableState.value)
+        val next = transform(mutableState.value)
+        mutableState.value = if (next.isRunning && shouldStop()) next.copy(status = localized(R.string.stopping)) else next
     }
 
     fun resetAfterServiceFailure(message: String) {

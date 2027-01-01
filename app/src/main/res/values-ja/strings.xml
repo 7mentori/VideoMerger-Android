@@ -276,7 +276,12 @@
 
     <string name="merge_title">"動画を結合中"</string>
     <string name="job_count">"%1$s/%2$s 件"</string>
-    <string name="stay_in_app">"中断を避けるため、結合が完了するまでアプリを開いたままにしてください。"</string>
+    <string name="stay_in_app">"他のアプリに切り替えられます。接続を保ち、強制停止しないでください。"</string>
+    <string name="direct_merge">"再エンコードなしで結合中"</string>
+    <string name="clip_encoding">"この動画の再エンコード理由：%1$s"</string>
+    <string name="group_encoding">"同じグループの編集（%1$s）に合わせて再エンコード"</string>
+    <string name="clip_active">"処理中"</string>
+    <string name="clip_done">"処理済み"</string>
     <string name="job_status">"%1$s　%2$s/%3$s 件"</string>
     <string name="overall">"全体の進捗 %1$s%%"</string>
     <string name="current_job">"現在の項目：%1$s"</string>

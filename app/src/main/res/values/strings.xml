@@ -276,7 +276,12 @@
 
     <string name="merge_title">"Merging videos"</string>
     <string name="job_count">"Jobs: %1$s/%2$s"</string>
-    <string name="stay_in_app">"Keep the app open until the merge finishes to avoid interruptions."</string>
+    <string name="stay_in_app">"You can switch apps. Keep the source connected and do not force stop the app."</string>
+    <string name="direct_merge">"Merging without re-encoding"</string>
+    <string name="clip_encoding">"This clip needs re-encoding for %1$s"</string>
+    <string name="group_encoding">"Re-encoding to match edits in this group (%1$s)"</string>
+    <string name="clip_active">"Processing"</string>
+    <string name="clip_done">"Processed"</string>
     <string name="job_status">"%1$s · %2$s/%3$s"</string>
     <string name="overall">"Overall progress %1$s%%"</string>
     <string name="current_job">"Job: %1$s"</string>

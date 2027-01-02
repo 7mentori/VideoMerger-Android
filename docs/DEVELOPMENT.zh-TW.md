@@ -4,7 +4,7 @@
 
 **Package：** `com.videomerger.tablet`<br>
 **顯示名稱：** 影片合併器<br>
-**版本：** [1.0.5（versionCode 6）](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.5)<br>
+**版本：** [1.0.6（versionCode 7）](https://github.com/7mentori/VideoMerger-Android/releases/tag/v1.0.6)<br>
 **最低 Android：** 12 / API 31<br>
 **compileSdk / targetSdk：** 37<br>
 **語言／介面：** Kotlin、Jetpack Compose Material 3、繁體中文、簡體中文、英文、日文<br>
@@ -22,25 +22,31 @@
 
 - 來源以 `ACTION_OPEN_DOCUMENT_TREE` / SAF 持續讀取授權；每日分析只掃描第一層。
 - 每日分析批次取得檔案清單，僅計算 MP4 進度。來源、檔名、大小和修改時間相符時會重用上次的影片資訊，合併前仍會重新檢查。
-- 開發版的 `FilenameRecognizer` 優先比對 Luna Ultra 兩種檔名，再辨識常見日期與時間。日期衝突、日月難以判定或日期無效的檔名交由使用者確認。日期已知、時間缺漏時，選用的影片資訊只會補上時間，未取得時間的檔案排在同日有時間的影片之後，依檔名自然排序。
+-  `FilenameRecognizer` 優先比對 Luna Ultra 兩種檔名，再辨識常見日期與時間。日期衝突、日月難以判定或日期無效的檔名交由使用者確認。日期已知、時間缺漏時，選用的影片資訊只會補上時間，未取得時間的檔案排在同日有時間的影片之後，依檔名自然排序。
 - 自訂模式依範本順序比對完整檔名，使用者輸入的文字按字面比對。批次測試不讀取影片或備援日期。自動與自訂模式分開儲存兩個備援開關，只有自動模式預設啟用影片內部日期。MP4 內部日期依裝置時區換算。
-- 開發版的總進度優先按影片時長加權，缺資料時依來源大小或工作數計算。各工作預留 3% 複檢、96% 寫入或轉碼、1% 完成輸出。旋轉轉碼使用已封裝的時間戳估算進度，最後 5% 的寫入階段依暫存檔複製量計算。總百分比是工作量估計，無法直接代表剩餘時間。
+- 總進度優先按影片時長加權，缺資料時依來源大小或工作數計算。各工作預留 3% 複檢、96% 寫入或轉碼、1% 完成輸出。旋轉轉碼使用已封裝的時間戳估算進度，最後 5% 的寫入階段依暫存檔複製量計算。總百分比是工作量估計，無法直接代表剩餘時間。
 - 完成提示音與震動可獨立設定 1 到 10 次，提示音使用媒體音量。
 - 在總覽選擇來源資料夾、確認存取狀態，按「開始分析」即可前往每日合併。
 - 每日合併預設最新日期在前，可切換為最舊在前。展開日期預設顯示縮圖，日期排序不影響當天影片的合併順序。
 - 自訂合併可多選 MP4，初始順序依系統回傳結果。每日與自訂合併都能切換清單與縮圖，長按拖曳調整影片順序。
-- 點開預覽可播放影片、拖曳進度條、切換前後片段，並設定左轉 90°、右轉 90° 或旋轉 180°。
+- 預覽支援滑動換片和手動旋轉。`ui/Filmstrip.kt` 產生縮圖時間軸，`model/ClipTrim.kt` 記錄保留範圍。套用裁切不會改寫原始檔。確認刪除原始影片則會立即刪除整個檔案。
 - 縮圖會快取以減少重複讀取，設定頁可查看及清除縮圖快取。
-- 合併引擎使用 `MediaExtractor` + `MediaMuxer`，以串流樣本方式寫入；輸出直接建立於 MediaStore `Movies/VideoMerger/`，先設 `IS_PENDING=1`，完成後才發布。
+- `service/MergeCoordinator.kt` 重新讀取來源並檢查格式，按工作選擇直接封裝或轉碼。輸出由 MediaStore 建立於 `Movies/VideoMerger/`，先設 `IS_PENDING=1`，完成後才發布。
+- `model/ClipProgress.kt` 以來源 URI 追蹤已處理和目前的片段。讀取來源時不提前標記完成。直接封裝由原生引擎回報索引，轉碼由 Media3 的 `AssetLoader` 回報啟動的來源。畫面與通知共用 `MergeRuntime` 狀態。
 - 每個輸出名稱均先查詢既有名稱並增加序號，避免覆寫。
 - 中斷或寫入錯誤時不發布半成品；MediaStore pending 項目及本機小型索引供下次開啟後辨識為疑似未完成。
-- Android 15 以上採 `mediaProcessing` FGS；Android 14 採 `specialUse` subtype fallback；舊版使用當時可用的前景服務方式。服務通知提供停止動作。
+- Android 15 以上採 `mediaProcessing` FGS；Android 14 採 `specialUse` subtype fallback；舊版使用當時可用的前景服務方式。通知顯示總進度、檔名與階段，展開可見轉碼原因。可切換 App，請維持來源連線，點通知可返回或選擇停止。
 
 **重要限制：** MediaMuxer 不提供回滾已寫入樣本的機制。引擎因此將來源在首次寫入前的錯誤列為可略過；一旦可能已有樣本寫入，則整個輸出會失敗並保留為疑似未完成，不會宣稱成功。不同片段的實際 codec 設定、B-frame 時間戳順序、音訊延遲及裝置 MediaMuxer 行為仍需以實際相機檔案測試；首頁示範使用 Android 15 模擬器與合成影片，實際相機素材的相容性需另行確認。
 
 ## 影片合併規則
 
-未選擇旋轉時採用直接串流複製（Stream Copy）。選擇旋轉時，會以 Media3 重新編碼該日期或自訂清單的全部選取影片，需要額外時間和暫存空間，原始檔案保持不變。
+### 方向與轉碼判定
+
+`model/Orientation.kt` 將來源的 MP4 旋轉資訊和額外旋轉角度相加，再以 360° 取模。Android 播放器會套用來源角度。每日合併只在同日有原始尺寸相同且未旋轉的橫式參考片時，才嘗試抵銷橫式像素的 90° 或 270° 標記。真正的直拍片仍需人工確認，可在預覽還原原始方向。
+
+- 最終角度一致、沒有裁切或額外手動旋轉，且影音格式相容時，`NativeMp4Merger` 使用 MediaExtractor 與 MediaMuxer 直接複製影音樣本。
+- `requiresTranscoding()` 判定有裁切、輸出角度不一致或非自動校正的手動旋轉時，由 `RotatingMerger` 使用 Media3 Transformer 重新編碼整組影像，先寫暫存 MP4，再複製至 MediaStore。音訊格式仍須相容。
 
 ### 支援格式
 
@@ -55,7 +61,7 @@
 - `.LRV` 及其他非 MP4 檔案會直接忽略，不列入異常檔案。
 - 檔名不符合指定格式、無法讀取或缺少必要影片資訊的 MP4，會列出檔名及異常原因。
 - 缺少音訊軌道的影片依既有規則標示為「已跳過－無音訊」。
-- 每個日期獨立判斷影片 FPS；同一天的影片 FPS 必須一致，若不一致，該日期無法合併。
+- 每個輸出獨立判斷影片 FPS，選取的片段須符合相同的正規化影格率。
 - 不同日期可以使用不同 FPS，不會因為日期之間 FPS 不同而互相影響。
 - 掃描完成後預設不勾選。可勾選整個日期，或展開後選擇個別影片。
 - 日期收合或重新展開時，會保留目前的影片選取狀態。
@@ -81,9 +87,9 @@
 建議先安裝：
 
 1. Android Studio 具備 Android 17 / API 37 SDK 支援的版本。
-2. JDK 17 或更新版本（本次執行環境的 Java 為 21）。
+2. JDK 17 或更新版本（編譯目標為 Java 17）。
 3. Android SDK Platform API 37，以及 Android SDK Build-Tools（由 Android Studio SDK Manager 安裝）。
-4. 本機 Gradle。v1.0.5 使用 Gradle 9.7.0 建置，儲存庫中的 Wrapper 設定仍指定 9.6.0。
+4. 本機 Gradle。v1.0.6 使用 Gradle 9.7.0 建置，儲存庫中的 Wrapper 設定仍指定 9.6.0。
 5. 可連線下載 Gradle Plugin、Kotlin Plugin 與 Maven dependencies 的網路。**App 執行時不需要網路，但首次建置需要取得建置工具與依賴套件。**
 
 目前設定版本：
@@ -91,7 +97,7 @@
 | 元件 | 版本 |
 |---|---:|
 | Android Gradle Plugin | 9.3.1 |
-| Gradle（v1.0.5 建置） | 9.7.0 |
+| Gradle（v1.0.6 建置） | 9.7.0 |
 | Compose Compiler Plugin | 2.4.21 |
 | Compose BOM | 2026.09.00 |
 | Compose Material 3 | 1.5.0 |
@@ -111,27 +117,15 @@ gradle --version
 
 ### 2. 設定 Release 簽章
 
-Release 使用本機 keystore：`VideoMerger-release.jks`。請把它保存到安全且長期不會移動的位置，不要上傳 GitHub，也不要放進專案 ZIP。
-
-建議將以下屬性放在使用者層級的 `%USERPROFILE%\.gradle\gradle.properties`（不是公開專案檔）。將路徑改成 keystore 真正存放位置：
-
-```properties
-RELEASE_STORE_FILE=C:/Users/你的帳號/secure/VideoMerger-release.jks
-RELEASE_STORE_PASSWORD=請填入Keystore密碼
-RELEASE_KEY_ALIAS=videomerger-release
-RELEASE_KEY_PASSWORD=請填入Key密碼
-```
+Release 簽章由使用者層級的 Gradle 設定提供。請在專案外保存 `RELEASE_STORE_FILE`、`RELEASE_STORE_PASSWORD`、`RELEASE_KEY_ALIAS` 與 `RELEASE_KEY_PASSWORD`。測試及 Debug 建置不需要正式簽章。
 
 若沒有設定這四個屬性，`release` variant 將不會套用本機簽章設定。請妥善備份 `.jks` 及密碼；未來更新同一 Package Name 的 App 必須使用同一把簽章金鑰，遺失後不能用新金鑰直接覆蓋更新既有安裝。
 
 ### 3. 編譯與測試
 
 ```powershell
-.\gradlew.bat clean
-.\gradlew.bat test
-.\gradlew.bat lint
-.\gradlew.bat assembleDebug
-.\gradlew.bat assembleRelease
+gradle :app:testDebugUnitTest :app:assembleDebug
+gradle :app:assembleRelease
 ```
 
 成功後 APK 預期路徑：
@@ -139,7 +133,7 @@ RELEASE_KEY_PASSWORD=請填入Key密碼
 - Debug：`app\build\outputs\apk\debug\app-debug.apk`
 - Release：`app\build\outputs\apk\release\app-release.apk`
 
-完成後可將 Release APK 改名為 `VideoMerger-release.apk`。
+完成後可將 Release APK 改名為 `VideoMerger-v1.0.6.apk`。
 
 ### 4. Android Studio 開啟
 

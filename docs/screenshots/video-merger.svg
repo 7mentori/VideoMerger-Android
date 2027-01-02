@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="144" height="144">
+  <title>Video Merger</title>
+  <!-- From launcher_sky.xml and launcher_ribbon.xml, within the Android adaptive icon mask. -->
+  <defs>
+    <clipPath id="mask"><rect x="18" y="18" width="72" height="72" rx="17"/></clipPath>
+    <linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="34" y1="12" x2="74" y2="95">
+      <stop stop-color="#008FFF"/>
+      <stop offset=".5" stop-color="#174ACA"/>
+      <stop offset="1" stop-color="#14135E"/>
+    </linearGradient>
+    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="42" y1="40" x2="42" y2="69">
+      <stop stop-color="#2172ED"/>
+      <stop offset=".5" stop-color="#70CEFF"/>
+      <stop offset="1" stop-color="#A2F6FF"/>
+    </linearGradient>
+    <linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="41" y1="75" x2="73" y2="54">
+      <stop stop-color="#71FFE2"/>
+      <stop offset=".5" stop-color="#16E5EC"/>
+      <stop offset="1" stop-color="#0084CC"/>
+    </linearGradient>
+    <linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="40" y1="31" x2="76" y2="59">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".5" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#BBEFFF"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#mask)">
+    <path fill="url(#g0)" d="M0,0 H108 V108 H0 Z"/>
+    <path fill="#93ffff" opacity=".11" d="M0,90 Q28,49 108,30 V0 H0Z"/>
+    <path fill="url(#g1)" d="M33,39 Q33,32 40,32 L49,37 L49,67 L38,77 Q33,75 33,69Z"/>
+    <path fill="url(#g2)" d="M33,68 Q33,72 39,68 L71,49 L78,50 Q83,56 76,61 L46,79 Q33,86 33,68 Z"/>
+    <path fill="url(#g3)" d="M33,41 Q33,23 46,30 L76,48 Q84,53 77,60 L70,64 Q74,60 67,56 L40,40 Q33,36 33,41Z"/>
+  </g>
+</svg>
